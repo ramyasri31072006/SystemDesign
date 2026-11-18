@@ -18,7 +18,7 @@ Regression : change that adds a side effect silently -->breaks existing function
 Avoid Regression
 
 Liskov substitution  principle(LSP):
-A child object should be usable where ever its parents is excepted with out 
+A child object should be usable what ever its parents is excepted with out 
 Breaking the correctness of the program
 Force you to implement interface(can -- Interface)
 class Explosion -->Multiple Inheritance
