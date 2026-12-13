@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOLID · The Bird System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: study notes — sticky lesson index on the left, one readable column; coloured stripes mark analogies (amber), design lens (teal) and warnings (red). */
+:root{
+  --bg:#F5F7F8;
+  --paper:#FFFFFF;
+  --ink:#16222B;
+  --muted:#5B6B76;
+  --line:#D7DFE3;
+  --accent:#0E7C6B;          /* teal: design lens, key path */
+  --accent-soft:#E2F3EF;
+  --warm:#B86A00;            /* amber: analogies */
+  --warm-soft:#FBF0DF;
+  --danger:#B3261E;
+  --danger-soft:#FBE7E5;
+  --code-bg:#0F1A21;
+  --code-ink:#DCE6EA;
+  --panel:#F0F4F5;
+  --font-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body:"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-mono:"JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E151A; --paper:#141E25; --ink:#E4ECEF; --muted:#9AAAB3; --line:#2A3943;
+    --accent:#4CC5AE; --accent-soft:#16332E; --warm:#E7A64A; --warm-soft:#33270F;
+    --danger:#F08B83; --danger-soft:#3A1C1A; --code-bg:#0A1116; --code-ink:#DCE6EA; --panel:#1B2830;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E151A; --paper:#141E25; --ink:#E4ECEF; --muted:#9AAAB3; --line:#2A3943;
+  --accent:#4CC5AE; --accent-soft:#16332E; --warm:#E7A64A; --warm-soft:#33270F;
+  --danger:#F08B83; --danger-soft:#3A1C1A; --code-bg:#0A1116; --code-ink:#DCE6EA; --panel:#1B2830;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:17px;line-height:1.62}
+a{color:var(--accent)}
+a:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1180px;margin:0 auto;padding:32px 24px 80px}
+nav.toc{position:sticky;top:20px;align-self:start;max-height:calc(100vh - 40px);overflow:auto;font-size:14.5px;padding-right:6px}
+nav.toc .tt{font-family:var(--font-display);font-weight:800;font-size:15px;letter-spacing:.02em;margin:0 0 10px}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+nav.toc a{display:block;padding:5px 10px;border-radius:6px;color:var(--ink);text-decoration:none;border-left:3px solid transparent}
+nav.toc a:hover{background:var(--panel);border-left-color:var(--accent)}
+nav.toc .sub a{padding-left:24px;color:var(--muted);font-size:13.5px}
+main{min-width:0}
+header.hero{padding:8px 0 28px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.eyebrow{font-family:var(--font-mono);font-size:13px;color:var(--accent);letter-spacing:.04em;text-transform:uppercase}
+h1,h2,h3,h4{font-family:var(--font-display);text-wrap:balance;line-height:1.2}
+h1{font-size:42px;font-weight:800;margin:6px 0 12px}
+h2{font-size:30px;font-weight:800;margin:56px 0 10px;padding-top:12px}
+h3{font-size:22px;font-weight:600;margin:34px 0 8px}
+h4{font-size:18px;font-weight:600;margin:22px 0 6px}
+.lede{font-size:19px;color:var(--muted);max-width:68ch;margin:0}
+p,li{max-width:70ch}
+.lessonno{display:inline-block;font-family:var(--font-mono);font-size:14px;color:var(--paper);background:var(--accent);border-radius:6px;padding:2px 9px;margin-right:10px;vertical-align:middle;position:relative;top:-3px}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:18px 0 0;padding:0;list-style:none}
+.map li{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
+.map li b{font-family:var(--font-mono);color:var(--accent);margin-right:6px}
+.box{border-radius:10px;padding:14px 18px;margin:18px 0;border-left:5px solid;background:var(--paper)}
+.box > :first-child{margin-top:0}
+.box > :last-child{margin-bottom:0}
+.box .tag{display:block;font-family:var(--font-mono);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;margin-bottom:4px}
+.analogy{border-color:var(--warm);background:var(--warm-soft)}
+.analogy .tag{color:var(--warm)}
+.lens{border-color:var(--accent);background:var(--accent-soft)}
+.lens .tag{color:var(--accent)}
+.warn{border-color:var(--danger);background:var(--danger-soft)}
+.warn .tag{color:var(--danger)}
+.remember{border-color:var(--ink);background:var(--paper);border-left-width:5px;box-shadow:0 1px 0 var(--line)}
+.remember ul{margin:4px 0 0;padding-left:20px}
+.yours{display:inline-block;font-family:var(--font-mono);font-size:11.5px;background:var(--warm);color:var(--paper);border-radius:4px;padding:1px 7px;margin-left:6px;vertical-align:middle;text-transform:none;letter-spacing:0}
+.tablewrap{overflow-x:auto;margin:16px 0;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{font-family:var(--font-display);font-weight:600;background:var(--panel);font-size:15px}
+tr:last-child td{border-bottom:0}
+td code,p code,li code,th code{font-family:var(--font-mono);font-size:.86em;background:var(--panel);padding:1px 5px;border-radius:4px;word-break:break-word}
+pre{background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:16px 18px;overflow-x:auto;font-family:var(--font-mono);font-size:14px;line-height:1.55;margin:16px 0}
+pre code{font-family:inherit;background:none;padding:0}
+.k{color:#7FC8FF}.s{color:#B5E48C}.c{color:#7C8F99;font-style:italic}.n{color:#F5B971}
+figure{margin:22px 0;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px 16px 10px;overflow-x:auto}
+figcaption{font-size:14.5px;color:var(--muted);margin-top:8px;max-width:none}
+svg.dg{display:block;width:100%;max-width:100%;height:auto;min-width:560px;color:var(--ink)}
+svg.dg text{fill:currentColor;font-family:var(--font-body);font-size:13px}
+svg.dg .t-s{font-size:11.5px;fill:var(--muted)}
+svg.dg .t-b{font-weight:700}
+svg.dg .t-m{font-family:var(--font-mono);font-size:12px}
+svg.dg .b{fill:var(--panel);stroke:currentColor;stroke-width:1.2}
+svg.dg .ba{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.8}
+svg.dg .bw{fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5}
+svg.dg .bd{fill:var(--danger-soft);stroke:var(--danger);stroke-width:1.5}
+svg.dg .ln{stroke:currentColor;stroke-width:1.4;fill:none}
+svg.dg .lna{stroke:var(--accent);stroke-width:2;fill:none}
+svg.dg .dash{stroke:var(--muted);stroke-width:1.2;fill:none;stroke-dasharray:5 4}
+svg.dg .bar{fill:var(--accent)}
+svg.dg .bar2{fill:var(--warm)}
+svg.dg .ah{fill:currentColor}
+svg.dg .aha{fill:var(--accent)}
+details{background:var(--paper);border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:0 16px}
+summary{cursor:pointer;font-weight:700;padding:12px 0}
+details[open]{padding-bottom:12px}
+.qa dt{font-weight:700;margin-top:12px}
+.qa dd{margin:4px 0 0 0;color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.card h4{margin-top:0}
+/* ---------- interactive widgets ---------- */
+.sim{background:var(--paper);border:1px solid var(--line);border-radius:12px;margin:22px 0;overflow:hidden}
+.sim-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sim-head .ttl{font-family:var(--font-display);font-weight:600;font-size:16px}
+.sim-head .live{font-family:var(--font-mono);font-size:11.5px;color:var(--paper);background:var(--accent);border-radius:4px;padding:2px 7px;letter-spacing:.05em;text-transform:uppercase}
+.sim-body{padding:14px 16px 16px}
+.sim label{font-weight:700;font-size:14.5px}
+.sim textarea,.sim input[type=text]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical}
+.sim textarea:focus,.sim input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.btn{font:inherit;font-size:14.5px;font-weight:700;border:1px solid var(--accent);background:var(--accent);color:var(--paper);border-radius:8px;padding:7px 14px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0;min-height:34px;font-family:var(--font-mono);font-size:14px}
+.chip{padding:3px 6px;border-radius:5px;white-space:pre;border:1px solid transparent}
+.chip.c0{background:#DDEFFC;color:#11344F}.chip.c1{background:#FBE3C8;color:#4A2A00}.chip.c2{background:#DDF3E4;color:#123D22}.chip.c3{background:#F3DDF3;color:#3F1440}.chip.c4{background:#E7E3FB;color:#231A55}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.stat b{display:block;font-family:var(--font-display);font-size:24px;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted)}
+.note{font-size:13.5px;color:var(--muted);margin:8px 0 0}
+.tbar{display:grid;grid-template-columns:96px 1fr 52px;gap:8px;align-items:center;margin:5px 0;font-size:14.5px}
+.tbar .track{background:var(--panel);border-radius:4px;height:20px;overflow:hidden}
+.tbar .fill{height:100%;background:var(--accent);border-radius:4px;transition:width .35s ease}
+.tbar .pct{font-family:var(--font-mono);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.tbar.hit .fill{background:var(--warm)}
+input[type=range]{width:220px;accent-color:var(--accent)}
+.sentence{font-size:18px;padding:10px 12px;background:var(--bg);border-radius:8px;border:1px dashed var(--line);min-height:46px}
+.sentence .new{background:var(--warm-soft);color:var(--warm);font-weight:700;border-radius:4px;padding:0 3px}
+.status{font-size:15px;padding:8px 12px;border-radius:8px;background:var(--accent-soft);border-left:4px solid var(--accent);margin-top:10px;min-height:42px}
+.opts{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.opt{font:inherit;font-size:15px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.opt.right{background:var(--accent-soft);border-color:var(--accent)}
+.opt.wrong{background:var(--danger-soft);border-color:var(--danger)}
+.toggles{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px 18px;margin:8px 0}
+.toggles label{font-weight:400;display:flex;gap:8px;align-items:flex-start}
+.result{font-family:var(--font-mono);font-size:13.5px;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:10px 12px;white-space:pre-wrap;margin-top:8px}
+.cw{display:flex;height:46px;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin:10px 0;background:var(--bg)}
+.cw div{display:flex;align-items:center;justify-content:center;font-size:12.5px;white-space:nowrap;overflow:hidden;transition:width .3s ease}
+.cw .sys{background:var(--accent-soft)}.cw .his{background:var(--panel)}.cw .doc{background:var(--warm-soft)}.cw .ans{background:var(--accent);color:var(--paper)}.cw .over{background:var(--danger);color:#fff}
+.hist{display:flex;flex-direction:column;gap:4px;margin:10px 0}
+.hist div{font-size:14px;padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg)}
+.hist .r-system{border-left:4px solid var(--ink)}.hist .r-user{border-left:4px solid var(--accent)}.hist .r-assistant{border-left:4px solid var(--warm)}
+.hist .fresh{animation:pop .5s ease}
+@keyframes pop{from{transform:translateY(-6px);opacity:.2}to{transform:none;opacity:1}}
+/* svg highlight + flowing arrows */
+svg.dg .b,svg.dg .ba,svg.dg .bw,svg.dg .bd{transition:fill .25s ease,stroke .25s ease,stroke-width .25s ease}
+svg.dg .on{fill:var(--warm-soft)!important;stroke:var(--warm)!important;stroke-width:3!important}
+svg.dg.flow .ln,svg.dg.flow .lna{stroke-dasharray:7 5;animation:dash 1.1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-24}}
+@media (prefers-reduced-motion: reduce){
+  svg.dg.flow .ln,svg.dg.flow .lna{animation:none;stroke-dasharray:none}
+  .tbar .fill,.cw div{transition:none}
+  .hist .fresh{animation:none}
+}
+footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:14.5px}
+@media (max-width: 900px){
+  .shell{grid-template-columns:1fr;gap:10px;padding:20px 16px 60px}
+  nav.toc{position:static;max-height:none;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--paper)}
+  nav.toc .sub{display:none}
+  h1{font-size:32px} h2{font-size:25px}
+  .two{grid-template-columns:1fr}
+}
+/* ---------- Day 1 tutorial additions ---------- */
+:root{--info:#1F5FA8;--info-soft:#E7F0FA}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--info:#7FB2EE;--info-soft:#15263A}}
+:root[data-theme="dark"]{--info:#7FB2EE;--info-soft:#15263A}
+.real{border-color:var(--info);background:var(--info-soft)}
+.real .tag{color:var(--info)}
+.oneline{font-size:19px;font-family:var(--font-display);font-weight:600;border-left:5px solid var(--accent);padding:4px 0 4px 14px;margin:6px 0 16px;max-width:none}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0}
+.meta span{font-family:var(--font-mono);font-size:12.5px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--muted)}
+.meta b{color:var(--ink)}
+/* video player */
+.vid{background:var(--paper);border:1px solid var(--line);border-radius:12px;margin:22px 0;overflow:hidden}
+.vid-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.vid-head .ttl{font-family:var(--font-display);font-weight:600;font-size:16px}
+.vid-head .live{font-family:var(--font-mono);font-size:11.5px;color:var(--paper);background:var(--warm);border-radius:4px;padding:2px 7px;letter-spacing:.05em;text-transform:uppercase}
+.vid-stage{padding:14px 14px 4px;overflow-x:auto;position:relative}
+.vid-stage svg.dg{min-width:600px}
+.vid-cap{min-height:56px;margin:4px 14px 10px;padding:10px 14px;border-radius:8px;background:var(--bg);border:1px dashed var(--line);font-size:16.5px;max-width:none}
+.vid-bar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.vid-play{min-width:92px}
+.vid-prog{flex:1;min-width:140px;height:8px;background:var(--line);border-radius:4px;cursor:pointer;position:relative}
+.vid-prog div{height:100%;width:0;background:var(--warm);border-radius:4px}
+.vid-time{font-family:var(--font-mono);font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.vid-bar label{font-size:14px;display:flex;gap:6px;align-items:center}
+svg.dg .ve{opacity:0;transition:opacity .55s ease,transform .9s cubic-bezier(.4,.1,.2,1)}
+svg.dg .ve.show{opacity:1}
+svg.dg .grow{transform-box:fill-box;transform-origin:0 50%;transition:transform .9s cubic-bezier(.4,.1,.2,1)}
+svg.dg .spin{transform-box:view-box;transition:transform .9s cubic-bezier(.4,.1,.2,1)}
+svg.dg .big{font-size:24px;font-family:var(--font-mono)}
+svg.dg .t-l{font-size:15px}
+svg.dg .t-red{fill:var(--danger);font-weight:700}
+svg.dg .t-ok{fill:var(--accent);font-weight:700}
+/* quiz */
+.quiz{margin:26px 0 8px;border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow:hidden}
+.quiz-head{padding:10px 16px;background:var(--accent-soft);border-bottom:1px solid var(--line);font-family:var(--font-display);font-weight:600;display:flex;justify-content:space-between;gap:10px}
+.quiz-head span{font-family:var(--font-mono);font-size:12.5px;color:var(--accent);font-weight:600}
+.mcq{padding:14px 16px;border-bottom:1px solid var(--line)}
+.mcq:last-child{border-bottom:0}
+.mcq .q{font-weight:700;margin:0 0 8px;max-width:none}
+.mcq .choices{display:grid;gap:6px}
+.mcq .choices button{font:inherit;font-size:15.5px;text-align:left;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:flex;gap:10px;align-items:flex-start}
+.mcq .choices button b{font-family:var(--font-mono);color:var(--muted);min-width:1.2em}
+.mcq .choices button:hover:not(:disabled){border-color:var(--accent)}
+.mcq .choices button.right{background:var(--accent-soft);border-color:var(--accent)}
+.mcq .choices button.wrong{background:var(--danger-soft);border-color:var(--danger)}
+.mcq .choices button:disabled{cursor:default}
+.mcq .why{display:none;margin-top:10px;font-size:15px;padding:8px 12px;border-radius:8px;background:var(--panel);max-width:none}
+.mcq.done .why{display:block}
+.mcq .retry{display:none;margin-top:8px}
+.mcq.done .retry{display:inline-block}
+.score{position:sticky;bottom:12px;margin-top:14px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.score b{font-family:var(--font-display);font-size:22px;color:var(--accent);font-variant-numeric:tabular-nums}
+.score .track{height:6px;background:var(--panel);border-radius:3px;margin-top:6px;overflow:hidden}
+.score .track div{height:100%;width:0;background:var(--accent);transition:width .4s ease}
+.agenda{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:18px 0 0;padding:0;list-style:none;counter-reset:ag}
+.agenda li{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
+.agenda li a{text-decoration:none;color:var(--ink)}
+.agenda li b{font-family:var(--font-mono);color:var(--accent);margin-right:6px}
+.agenda li small{display:block;color:var(--muted);font-size:13px}
+@media (prefers-reduced-motion: reduce){svg.dg .ve,svg.dg .grow,svg.dg .spin{transition:opacity .2s linear}}
+
+.kv{font-family:var(--font-mono);font-size:13.5px;white-space:pre-wrap;margin:4px 0 0}
+.tip{border-color:#6B4FA0;background:#F1ECFA}.tip .tag{color:#6B4FA0}
+:root[data-theme="dark"] .tip{background:#241C33;border-color:#B49BE0}:root[data-theme="dark"] .tip .tag{color:#B49BE0}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .tip{background:#241C33;border-color:#B49BE0}:root:not([data-theme="light"]) .tip .tag{color:#B49BE0}}
+.sim select{font:inherit;font-size:15px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.story{background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:14px 18px 12px;margin:14px 0 18px;max-width:none}
+.story .when{display:block;font-family:var(--font-mono);font-size:12.5px;color:#F5B971;letter-spacing:.04em;margin-bottom:6px}
+.story p{margin:0 0 8px;max-width:72ch}
+.story p:last-child{margin-bottom:0}
+.story b{color:#fff}
+.story code{background:rgba(255,255,255,.08);color:#B5E48C;padding:1px 5px;border-radius:4px;font-family:var(--font-mono);font-size:.88em}
+.cast{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:14px 0 0}
+.cast div{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
+.cast b{display:block;font-family:var(--font-display)}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.st-paid{color:var(--accent);font-weight:700}.st-cancelled,.st-refunded{color:var(--danger);font-weight:700}
+.think{border-color:#2F6FB0;background:#EEF4FB}.think .tag{color:#2F6FB0}
+:root[data-theme="dark"] .think{background:#16263A;border-color:#7FB0E6}:root[data-theme="dark"] .think .tag{color:#7FB0E6}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .think{background:#16263A;border-color:#7FB0E6}:root:not([data-theme="light"]) .think .tag{color:#7FB0E6}}
+.think ol{margin:6px 0 6px 20px}.think details{margin-top:8px}.think summary{cursor:pointer;font-weight:700;color:var(--accent)}
+.think details ul{margin:6px 0 0 20px}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<nav class="toc" aria-label="Topics">
+  <p class="tt">SOLID tutorial</p>
+  <ol>
+    <li><a href="#start">The Bird System</a></li>
+    <li><a href="#t1">1 · The brute-force Bird</a></li>
+    <li><a href="#t2">2 · S: Single Responsibility</a></li>
+    <li><a href="#t3">3 · O: Open/Closed</a></li>
+    <li><a href="#t4">4 · L: Liskov Substitution</a></li>
+    <li><a href="#t5">5 · Class explosion</a></li>
+    <li><a href="#t6">6 · I: Interface Segregation</a></li>
+    <li><a href="#t7">7 · D: Dependency Inversion</a></li>
+    <li><a href="#t8">8 · Dependency Injection</a></li>
+    <li><a href="#t9">9 · One more story: the shop</a></li>
+    <li><a href="#build">Today's build + your 10%</a></li>
+    <li><a href="#wrap">Summary</a></li>
+  </ol>
+  <div class="score" id="score" aria-live="polite">Quiz score<br><b id="sc-n">0</b> / <span id="sc-t">18</span> correct<div class="track"><div id="sc-bar"></div></div></div>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">LLD Part 2 · SOLID principles</div>
+  <h1>From one monster class to SOLID birds</h1>
+  <p class="lede">We won't start with definitions. We'll build a bird app the way most beginners would, watch it hurt as it grows, stop and ask the right questions, and only then reach for a principle. Every topic follows the same four steps: <strong>the brute-force idea → feel the pain → think → the better solution</strong>. The code stays tiny on purpose: methods just print, and comments say what real code would do, so nothing distracts from the design.</p>
+  <div class="meta"><span><b>2 hours</b> · 1 session</span><span>Trainer <b>90%</b> · Students <b>10%</b></span><span>Runs in <b>Python 3.12+</b></span><span>Case study: <b>the Bird System</b></span></div>
+</header>
+
+<section id="start">
+  <h2>The Bird System</h2>
+  <p>Arjun has just joined the team building <strong>Pakshi</strong>, a guide app for visitors to a bird sanctuary. Every bird has a name; birds eat, most of them fly, some dance (pigeons do a courtship dance, penguins waddle), and the app saves birds to a database and writes logs. His first version took one afternoon. Three months later, every new bird takes a week and breaks something that used to work. Let's live through those three months with him.</p>
+  <div class="cast">
+    <div><b>Arjun</b>Fresher. Writes code that works today.</div>
+    <div><b>Meera</b>Tech lead. Never gives the answer first; asks a question instead.</div>
+    <div><b>The birds</b>Pigeon, Dove, Crow, Eagle, and one Penguin who breaks everything.</div>
+  </div>
+  <div class="box think"><span class="tag">How each topic works</span>
+    <ol><li><b>Story + first attempt:</b> the code a beginner would write.</li><li><b>Feel the pain:</b> what goes wrong as the app grows.</li><li><b>Think first:</b> 2–3 questions to discuss before reading on.</li><li><b>The better solution:</b> the principle, and the code that follows from it.</li></ol>
+  </div>
+  <ol class="agenda">
+    <li><a href="#t1"><b>01</b>The brute-force Bird<small>One class does everything · 15 min</small></a></li>
+    <li><a href="#t2"><b>02</b>S · Single Responsibility<small>One reason to change · 15 min</small></a></li>
+    <li><a href="#t3"><b>03</b>O · Open/Closed<small>Add, don't edit · 15 min</small></a></li>
+    <li><a href="#t4"><b>04</b>L · Liskov Substitution<small>The Penguin problem · 15 min</small></a></li>
+    <li><a href="#t5"><b>05</b>Class explosion<small>Why 2ⁿ subclasses fail · 10 min</small></a></li>
+    <li><a href="#t6"><b>06</b>I · Interface Segregation<small>Small capabilities · 15 min</small></a></li>
+    <li><a href="#t7"><b>07</b>D · Dependency Inversion<small>Depend on abstractions · 10 min</small></a></li>
+    <li><a href="#t8"><b>08</b>Dependency Injection<small>Hand it in · 10 min</small></a></li>
+    <li><a href="#t9"><b>09</b>One more story<small>All five, in a shop · 15 min</small></a></li>
+  </ol>
+</section>
+
+<!-- ============ T1 ============ -->
+<section id="t1">
+  <h2><span class="lessonno">01</span>The brute-force Bird: one class does everything</h2>
+  <div class="story"><span class="when">Month 1 · the first afternoon</span>
+    <p>Arjun needs birds that fly, make sounds, get saved and get logged. The quickest idea: one <code>Bird</code> class with a <code>type</code> field, and inside every method, check the type. It works for three birds. He ships it before dinner.</p>
+  </div>
+  <h3>First attempt</h3>
+<pre><code class="py">class Bird:
+    def __init__(self, name, type):
+        self.name = name
+        self.type = type                  # "pigeon", "dove", "crow", "penguin"…
+
+    def fly(self):
+        if self.type == "pigeon":
+            print("Pigeon flies")
+        elif self.type == "dove":
+            print("Dove flies")
+        elif self.type == "crow":
+            print("Crow flies")
+        elif self.type == "penguin":
+            print("???")                  # penguins can't fly. Now what?
+
+    def make_sound(self):
+        if self.type == "pigeon":
+            print("Coo coo")
+        elif self.type == "crow":
+            print("Caw caw")
+        # dove? penguin? someone forgot…
+
+    def save(self):
+        print(f"Saved {self.name} to database")   # database job (real code: SQL)
+
+    def log(self, msg):
+        print(f"[LOG] {msg}")                       # logging job
+
+
+Bird("Pigeon", "pigeon").fly()          # Pigeon flies
+Bird("Pingu", "penguin").fly()          # ???
+Bird("Dove", "dove").make_sound()       # (prints nothing)
+Bird("Eagle", "eagel").fly()            # (prints nothing: a typo, and no error!)</code></pre>
+  <div class="sim" id="sim-monster">
+<div class="sim-head"><span class="ttl">Watch the call travel through the monster</span><span class="live">Live</span></div>
+<div class="sim-body">
+<div class="row"><label for="mo-b">bird</label><select id="mo-b"><option value="pigeon">Pigeon</option><option value="dove">Dove</option><option value="crow">Crow</option><option value="penguin">Penguin</option><option value="eagel">Eagle (type "eagel")</option></select><label for="mo-m">call</label><select id="mo-m"><option value="fly">fly()</option><option value="make_sound">make_sound()</option></select><button class="btn" id="mo-go" type="button">Send the call</button></div>
+<div id="mo-stage" style="display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:start;margin:10px 0"></div>
+<div aria-live="polite" class="result" id="mo-out"></div>
+</div>
+</div>
+  <div class="box warn"><span class="tag">Feel the pain</span>
+    <ul>
+      <li><b>Every new bird edits old code:</b> adding an eagle means a new branch in <code>fly()</code>, <code>make_sound()</code> and every other method.</li>
+      <li><b>Silent mistakes:</b> the dove has no sound and "eagel" flies nowhere, and nobody gets an error.</li>
+      <li><b>The penguin:</b> <code>fly()</code> has no correct answer for it.</li>
+      <li><b>One class, many jobs:</b> flying, sounds, saving and logging all live together, so everyone edits the same file.</li>
+      <li><b>Hard to test:</b> to test <code>fly()</code> you load a class that also talks to the database.</li>
+    </ul>
+  </div>
+  <div class="box think"><span class="tag">Think first</span>
+    <ol>
+      <li>To add an <b>eagle</b>, how many places in this class must change?</li>
+      <li>The database moves to a new server. Why should the <code>Bird</code> class change?</li>
+      <li>What <em>should</em> <code>fly()</code> do for a penguin?</li>
+    </ol>
+    <details><summary>Show hints</summary><ul>
+      <li>Every method that checks <code>type</code>. That count grows with every new method and every new bird.</li>
+      <li>It shouldn't. Saving isn't a bird's job: that's question S.</li>
+      <li>Nothing sensible. Maybe a penguin shouldn't have <code>fly()</code> at all: that's question L.</li>
+    </ul></details>
+  </div>
+  <p>A common first reaction is "use an Enum instead of strings": <code>class BirdType(Enum)</code>. It catches the "eagel" typo, which helps, but the design stays exactly the same: every new bird still edits every <code>if</code> chain.</p>
+  <p class="oneline">Each pain has a name, and each name has a principle. The five principles that answer these questions are called <strong>SOLID</strong>. They are principles, not rules: guidance for code that has to keep changing.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>The question it answers</th><th>Principle</th><th>Topic</th></tr></thead>
+    <tbody>
+      <tr><td>Why does the Bird change when the database changes?</td><td><b>S</b> · Single Responsibility</td><td>2</td></tr>
+      <tr><td>Can we add an eagle without editing working code?</td><td><b>O</b> · Open/Closed</td><td>3</td></tr>
+      <tr><td>What should a penguin do when asked to fly?</td><td><b>L</b> · Liskov Substitution</td><td>4</td></tr>
+      <tr><td>Why must every bird carry methods it can't use?</td><td><b>I</b> · Interface Segregation</td><td>6</td></tr>
+      <tr><td>Why is a class glued to one specific helper?</td><td><b>D</b> · Dependency Inversion</td><td>7</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box real"><span class="tag">Real world</span>
+<p>Almost every legacy codebase has a "God class": an <code>OrderManager</code> or <code>Utils</code> of several thousand lines that everyone is afraid to touch. They all started like this one: small, quick, and convenient.</p>
+</div>
+  <div class="box analogy"><span class="tag">Analogy</span>
+<p><strong>One receptionist doing every job in a hospital.</strong> She registers patients, diagnoses fevers, does surgery and the accounts. With three patients it works. With three hundred, every new task makes all the others slower and riskier.</p>
+</div>
+  <div class="vid" data-vid="v2">
+<div class="vid-head"><span class="ttl">Watch: every object calls the same monster</span><span class="live">Animated video</span></div>
+<div class="vid-stage"><svg aria-label="Animation: pigeon, dove and penguin objects all send fly() to the single Bird class; inside, the call checks each if branch in turn; the penguin's call reaches a branch with no sensible answer." class="dg" role="img" viewbox="0 0 760 240">
+<g class="ve" id="v2-o"><rect class="bw" height="44" rx="8" width="140" x="20" y="30"></rect><text class="t-m" text-anchor="middle" x="90" y="57">pigeon</text><rect class="bw" height="44" rx="8" width="140" x="20" y="96"></rect><text class="t-m" text-anchor="middle" x="90" y="123">dove</text><rect class="bw" height="44" rx="8" width="140" x="20" y="162"></rect><text class="t-m" text-anchor="middle" x="90" y="189">penguin</text></g>
+<g class="ve" id="v2-c"><rect class="b" height="212" rx="12" width="440" x="300" y="14"></rect><text class="t-b" x="320" y="40">class Bird · fly()</text><rect class="bw" height="32" id="v2-b1" rx="6" width="400" x="320" y="54"></rect><text class="t-m" x="336" y="76">if type == "pigeon"</text><rect class="bw" height="32" id="v2-b2" rx="6" width="400" x="320" y="94"></rect><text class="t-m" x="336" y="116">elif type == "dove"</text><rect class="bw" height="32" id="v2-b3" rx="6" width="400" x="320" y="134"></rect><text class="t-m" x="336" y="156">elif type == "crow"</text><rect class="bw" height="32" id="v2-b4" rx="6" width="400" x="320" y="174"></rect><text class="t-m" x="336" y="196">elif type == "penguin":  ???</text></g>
+<g class="ve" data-t0="translate(0px,0px)" id="v2-m"><circle class="ba" cx="175" cy="52" r="8"></circle><text class="t-s" text-anchor="middle" x="175" y="40">fly()</text></g>
+</svg></div>
+<p aria-live="polite" class="vid-cap">Press Play to start.</p>
+<div class="vid-bar"><button class="btn vid-play" type="button">Play</button><div class="vid-prog" title="Click to jump"><div></div></div><span class="vid-time">0:00</span><label><input class="vid-voice" type="checkbox"/> Narrate aloud</label></div>
+</div>
+  <div class="box remember"><span class="tag">Remember</span>
+    <ul><li>A <code>type</code> field checked with <code>if</code>/<code>else if</code> in every method is the warning sign.</li><li>SOLID = five principles, each answering one of these pains.</li></ul>
+  </div>
+  <div class="quiz"><div class="quiz-head">Check yourself<span>2 questions</span></div>
+<div class="mcq" data-ans="d"><p class="q">1. A new bird, the eagle, is added to the monster class. What must change?</p><div class="choices">
+<button data-k="a" type="button"><b>A</b>Nothing: it's automatic</button>
+<button data-k="b" type="button"><b>B</b>Only the constructor</button>
+<button data-k="c" type="button"><b>C</b>One new class</button>
+<button data-k="d" type="button"><b>D</b>Every method with an <code>if/elif</code> on <code>type</code>: <code>fly</code>, <code>make_sound</code>, and any others</button></div>
+<p class="why">Every new bird edits existing, working code in several places.</p><button class="btn ghost retry" type="button">Try again</button></div>
+<div class="mcq" data-ans="a"><p class="q">2. Changing <code>type</code> from a string to an Enum…</p><div class="choices">
+<button data-k="a" type="button"><b>A</b>Catches typos, but all bird logic still sits in the same <code>if/elif</code> chains</button>
+<button data-k="b" type="button"><b>B</b>Fixes the whole design</button>
+<button data-k="c" type="button"><b>C</b>Makes penguins fly</button>
+<button data-k="d" type="button"><b>D</b>Removes the database code</button></div>
+<p class="why">Better data, same structure.</p><button class="btn ghost retry" type="button">Try again</button></div>
+</div>
+</section>
+
+<!-- ============ T2 ============ -->
+<section id="t2">
+  <h2><span class="lessonno">02</span>S · Single Responsibility Principle</h2>
+  <div class="story"><span class="when">Month 2 · three teams, one file</span>
+    <p>This week the database team changes how birds are saved, the ops team changes the log format, and the product team changes how birds fly. All three edit <code>Bird</code> on the same day. A merge goes wrong and <code>fly()</code> breaks, though nobody meant to touch it.</p>
+  </div>
+  <h3>First attempt</h3>
+<pre><code class="py">class Bird:
+    def fly(self):
+        print("Flying")                    # product team's job
+
+    def save(self):
+        print("Saved to database")         # database team's job
+
+    def log(self, msg):
+        print(f"[LOG] {msg}")              # ops team's job</code></pre>
+  <div class="box warn"><span class="tag">Feel the pain</span>
+    <ul>
+      <li>Three different teams change the same class for three unrelated reasons.</li>
+      <li>A change to saving can break flying, because they share a file.</li>
+      <li>The class keeps growing: today saving and logging, tomorrow emails and reports.</li>
+    </ul>
+  </div>
+  <div class="box think"><span class="tag">Think first</span>
+    <ol>
+      <li>For each method, <b>who</b> would ask you to change it?</li>
+      <li>How many different reasons does this class have to change?</li>
+      <li>If you split it, what would you name each piece?</li>
+    </ol>
+    <details><summary>Show hints</summary><ul>
+      <li><code>fly()</code>: product team. <code>save()</code>: database team. <code>log()</code>: ops team.</li>
+      <li>Three. A well-designed class has one.</li>
+      <li>Bird, BirdRepository (storage), Logger.</li>
+    </ul></details>
+  </div>
+  <p class="oneline">SRP: <strong>a class should have one responsibility, and only one reason to change.</strong></p>
+  <h3>The better solution</h3>
+<pre><code class="py">class Bird:                                # job 1: what a bird is and does
+    def __init__(self, name):
+        self.name = name
+
+    def fly(self):
+        print(f"{self.name} flies")
+
+
+class BirdRepository:                      # job 2: storing birds
+    def save(self, bird):
+        print(f"Saved {bird.name}")        # real code: database query here
+
+
+class Logger:                              # job 3: writing logs
+    def info(self, msg):
+        print(f"[LOG] {msg}")
+
+
+kaalu = Bird("Kaalu")
+BirdRepository().save(kaalu)               # Saved Kaalu
+Logger().info("Kaalu saved")               # [LOG] Kaalu saved</code></pre>
+  <p>Now a database change touches only <code>BirdRepository</code>; a log change touches only <code>Logger</code>. How to spot an SRP problem in any code: <strong>(1) large classes</strong>, <strong>(2) "monster" methods</strong> that do many unrelated steps, <strong>(3) many unrelated <code>if</code>/<code>else</code> blocks</strong>, <strong>(4) one class doing several unrelated jobs</strong>, <strong>(5) a "Utils" class that collects everything</strong>. But careful: a long method isn't automatically a violation. Steps of <em>one</em> job (base fare, distance, tax) belong together.</p>
+  <div class="sim" id="sim-srp">
+<div class="sim-head"><span class="ttl">A change request arrives. Which class changes?</span><span class="live">Live</span></div>
+<div class="sim-body">
+<div class="row" id="sr-btns"></div>
+<div class="toggles"><label><input checked="" id="sr-after" type="checkbox"/> After SRP (three classes)</label></div>
+<div aria-live="polite" class="result" id="sr-out">Pick a change request.</div>
+</div>
+</div>
+  <div class="box real"><span class="tag">Real world</span>
+<p>Web frameworks are organised by SRP: models (what the data is), repositories or ORM queries (how it's stored), services (business rules), routes (HTTP). When you reach FastAPI later in this course, each of those will be its own file.</p>
+</div>
+  <div class="box analogy"><span class="tag">Analogy</span>
+<p><strong>A restaurant kitchen.</strong> The chef cooks, the cashier bills, the cleaner cleans. Changing the billing software doesn't stop the chef from cooking. Ask the chef to also do the billing, and every new tax rule interrupts the cooking.</p>
+</div>
+  <div class="vid" data-vid="v3">
+<div class="vid-head"><span class="ttl">Watch: one class splits into three</span><span class="live">Animated video</span></div>
+<div class="vid-stage"><svg aria-label="Animation: the monster Bird holds behaviour, database and logging; it splits into Bird, BirdRepository and Logger; a save request travels from the client to the repository and then to the logger." class="dg" role="img" viewbox="0 0 760 230">
+<g class="ve" id="v3-a"><rect class="bd" height="100" rx="12" width="300" x="230" y="20"></rect><text class="t-b" text-anchor="middle" x="380" y="48">Bird (monster)</text><text class="t-s" text-anchor="middle" x="380" y="74">fly · sound · eat</text><text class="t-s" text-anchor="middle" x="380" y="96">open DB · query · close · log</text></g>
+<g class="ve" id="v3-b"><rect class="ba" height="56" rx="8" width="200" x="20" y="150"></rect><text class="t-m" text-anchor="middle" x="120" y="176">Bird</text><text class="t-s" text-anchor="middle" x="120" y="196">product team</text><rect class="ba" height="56" rx="8" width="200" x="280" y="150"></rect><text class="t-m" text-anchor="middle" x="380" y="176">BirdRepository</text><text class="t-s" text-anchor="middle" x="380" y="196">database team</text><rect class="ba" height="56" rx="8" width="200" x="540" y="150"></rect><text class="t-m" text-anchor="middle" x="640" y="176">Logger</text><text class="t-s" text-anchor="middle" x="640" y="196">ops team</text></g>
+<g class="ve" data-t0="translate(0px,0px)" id="v3-m"><circle class="bw" cx="230" cy="178" r="8"></circle><text class="t-s" text-anchor="middle" x="230" y="146">save(kaalu)</text></g>
+</svg></div>
+<p aria-live="polite" class="vid-cap">Press Play to start.</p>
+<div class="vid-bar"><button class="btn vid-play" type="button">Play</button><div class="vid-prog" title="Click to jump"><div></div></div><span class="vid-time">0:00</span><label><input class="vid-voice" type="checkbox"/> Narrate aloud</label></div>
+</div>
+  <div class="box remember"><span class="tag">Remember</span>
+<ul><li>One class, one responsibility, one reason to change.</li><li>Spot it: large classes, monster methods, unrelated <code>if/elif</code>, mixed jobs, dumping-ground utils.</li></ul>
+</div>
+  <div class="quiz"><div class="quiz-head">Check yourself<span>2 questions</span></div>
+<div class="mcq" data-ans="b"><p class="q">1. <code>Bird.save()</code> opens a connection, runs SQL and closes it. Which principle does that break?</p><div class="choices">
+<button data-k="a" type="button"><b>A</b>Liskov Substitution</button>
+<button data-k="b" type="button"><b>B</b>Single Responsibility: storage is a separate reason to change</button>
+<button data-k="c" type="button"><b>C</b>Interface Segregation</button>
+<button data-k="d" type="button"><b>D</b>None</button></div>
+<p class="why">A database change shouldn't require editing the class that describes birds.</p><button class="btn ghost retry" type="button">Try again</button></div>
+<div class="mcq" data-ans="c"><p class="q">2. A 60-line method calculates a fare in clear steps: base, distance, surge, tax. Is it an SRP violation?</p><div class="choices">
+<button data-k="a" type="button"><b>A</b>Yes: any long method is</button>
+<button data-k="b" type="button"><b>B</b>Yes: it has four branches</button>
+<button data-k="c" type="button"><b>C</b>Not necessarily: the steps belong to one algorithm with one reason to change</button>
+<button data-k="d" type="button"><b>D</b>Only if it uses <code>if</code></button></div>
+<p class="why">Length isn't the test; mixing unrelated jobs is.</p><button class="btn ghost retry" type="button">Try again</button></div>
+</div>
+</section>
+
+<!-- ============ T3 ============ -->
+<section id="t3">
+  <h2><span class="lessonno">03</span>O · Open/Closed Principle</h2>
+  <div class="story"><span class="when">Month 3 · the eagle release</span>
+    <p>The product team asks for eagles. Arjun opens <code>fly()</code> and adds one more branch. While he's in there, he "tidies" the dove branch. Release day: doves stop flying in the app. A change made for eagles broke doves. The team has a word for this: a <strong>regression</strong>.</p>
+  </div>
+  <h3>First attempt</h3>
+<pre><code class="py">class Bird:
+    def __init__(self, type):
+        self.type = type
+
+    def fly(self):
+        if self.type == "pigeon":
+            print("Pigeon flies")
+        elif self.type == "dove":
+            print("Dove flies")
+        elif self.type == "eagle":        # NEW: we opened working code to add this
+            print("Eagle soars")</code></pre>
+  <div class="box warn"><span class="tag">Feel the pain</span>
+    <ul>
+      <li>To add something new, Arjun had to open code that already worked.</li>
+      <li>Every edit risks breaking another bird, so after each change <em>every</em> bird must be re-tested.</li>
+      <li>The <code>fly()</code> method knows every bird in the app, and keeps getting longer.</li>
+    </ul>
+  </div>
+  <div class="box think"><span class="tag">Think first</span>
+    <ol>
+      <li>Is there a way to add an eagle <b>without touching</b> the pigeon and dove code?</li>
+      <li>Who should know how an eagle flies: the <code>Bird</code> class, or the eagle?</li>
+    </ol>
+    <details><summary>Show hints</summary><ul>
+      <li>Yes, if each bird is its own class: adding a bird means adding a class.</li>
+      <li>The eagle. Each bird answers "how do I fly?" for itself (polymorphism, from OOP 3).</li>
+    </ul></details>
+  </div>
+  <p class="oneline">OCP: <strong>open for extension, closed for modification.</strong> Add new behaviour by adding new code, not by editing code that already works.</p>
+  <h3>The better solution</h3>
+<pre><code class="py">from abc import ABC, abstractmethod
+
+
+class Bird(ABC):
+    @abstractmethod
+    def fly(self): ...                    # every bird says HOW it flies
+
+
+class Pigeon(Bird):
+    def fly(self):
+        print("Pigeon flies")
+
+
+class Dove(Bird):
+    def fly(self):
+        print("Dove flies")
+
+
+class Eagle(Bird):                        # NEW bird = NEW class. Nothing above changed.
+    def fly(self):
+        print("Eagle soars")
+
+
+def make_birds_fly(birds):
+    for b in birds:
+        b.fly()                           # each bird answers in its own way
+
+
+make_birds_fly([Pigeon(), Dove(), Eagle()])
+# Pigeon flies
+# Dove flies
+# Eagle soars</code></pre>
+  <p><code>Bird</code> is now an abstract class (<code>ABC</code>) with an abstract <code>fly()</code>; each bird is a subclass with its own <code>fly()</code>. Adding an eagle added one class. <code>Pigeon</code>, <code>Dove</code> and <code>make_birds_fly</code> were never opened, so they can't have been broken.</p>
+  <div class="sim" id="sim-ocp">
+<div class="sim-head"><span class="ttl">Add a new bird: what gets touched?</span><span class="live">Live</span></div>
+<div class="sim-body">
+<div class="row"><label for="oc-d">design</label><select id="oc-d"><option value="monster">monster class (if/elif)</option><option selected="" value="ocp">abstract Bird + subclasses</option></select><button class="btn ghost" data-oc="Eagle" type="button">add Eagle</button><button class="btn ghost" data-oc="Parrot" type="button">add Parrot</button><button class="btn ghost" data-oc="Owl" type="button">add Owl</button><button class="btn ghost" id="oc-reset" type="button">Reset</button></div>
+<div aria-live="polite" class="result" id="oc-out"></div>
+</div>
+</div>
+  <div class="box real"><span class="tag">Real world</span>
+<p>Plugin systems are OCP made visible: VS Code extensions, browser extensions, payment gateways added to a checkout. The host application never changes when a new plugin is written; it only knows the plugin's interface. ADV 2's registry with <code>__init_subclass__</code> and ADV 4's decorator registry are OCP tools.</p>
+</div>
+  <div class="box analogy"><span class="tag">Analogy</span>
+<p><strong>A power strip.</strong> To use a new appliance, you plug it into a free socket. You don't rewire the strip, and the TV that's already plugged in keeps working.</p>
+</div>
+  <div class="vid" data-vid="v4">
+<div class="vid-head"><span class="ttl">Watch: the new bird plugs in</span><span class="live">Animated video</span></div>
+<div class="vid-stage"><svg aria-label="Animation: the client sends fly() to a list of birds; each subclass answers with its own fly; an Eagle class slides in without any change to Bird, Pigeon or Dove." class="dg" role="img" viewbox="0 0 760 230">
+<g class="ve" id="v4-k"><rect class="bw" height="56" rx="8" width="170" x="20" y="90"></rect><text class="t-m" text-anchor="middle" x="105" y="114">make_birds_fly</text><text class="t-s" text-anchor="middle" x="105" y="134">(client)</text></g>
+<g class="ve" id="v4-p"><rect class="b" height="44" rx="8" width="200" x="300" y="20"></rect><text class="t-m" text-anchor="middle" x="400" y="47">Bird (abstract)</text><rect class="b" height="40" rx="6" width="180" x="560" y="20"></rect><text class="t-s" text-anchor="middle" x="650" y="45">Pigeon.fly()</text><rect class="b" height="40" rx="6" width="180" x="560" y="72"></rect><text class="t-s" text-anchor="middle" x="650" y="97">Dove.fly()</text></g>
+<g class="ve" data-t0="translate(0px,60px)" id="v4-e"><rect class="ba" height="40" rx="6" width="180" x="560" y="124"></rect><text class="t-s" text-anchor="middle" x="650" y="149">Eagle.fly()  NEW</text></g>
+<g class="ve" data-t0="translate(0px,0px)" id="v4-m"><circle class="ba" cx="200" cy="118" r="8"></circle></g>
+<g class="ve" id="v4-msg"><text class="t-b" text-anchor="middle" x="380" y="210">Bird, Pigeon, Dove: untouched → nothing to regress</text></g>
+</svg></div>
+<p aria-live="polite" class="vid-cap">Press Play to start.</p>
+<div class="vid-bar"><button class="btn vid-play" type="button">Play</button><div class="vid-prog" title="Click to jump"><div></div></div><span class="vid-time">0:00</span><label><input class="vid-voice" type="checkbox"/> Narrate aloud</label></div>
+</div>
+  <div class="box remember"><span class="tag">Remember</span>
+<ul><li>New behaviour = new code; working code stays closed.</li><li>Abstract base + subclasses + polymorphic clients = OCP.</li></ul>
+</div>
+  <div class="quiz"><div class="quiz-head">Check yourself<span>2 questions</span></div>
+<div class="mcq" data-ans="a"><p class="q">1. What is a regression?</p><div class="choices">
+<button data-k="a" type="button"><b>A</b>A change that breaks something that used to work</button>
+<button data-k="b" type="button"><b>B</b>A slow function</button>
+<button data-k="c" type="button"><b>C</b>A statistical model</button>
+<button data-k="d" type="button"><b>D</b>An old Python version</button></div>
+<p class="why">OCP reduces regressions by not editing working code.</p><button class="btn ghost retry" type="button">Try again</button></div>
+<div class="mcq" data-ans="d"><p class="q">2. With the abstract-class design, adding an <code>Owl</code> requires…</p><div class="choices">
+<button data-k="a" type="button"><b>A</b>Editing <code>Bird.fly()</code></button>
+<button data-k="b" type="button"><b>B</b>Editing <code>make_birds_fly()</code></button>
+<button data-k="c" type="button"><b>C</b>Editing <code>Pigeon</code> and <code>Dove</code></button>
+<button data-k="d" type="button"><b>D</b>Only a new <code>Owl(Bird)</code> class with its own <code>fly()</code></button></div>
+<p class="why">Open for extension, closed for modification.</p><button class="btn ghost retry" type="button">Try again</button></div>
+</div>
+</section>
+
+<!-- ============ T4 ============ -->
+<section id="t4">
+  <h2><span class="lessonno">04</span>L · Liskov Substitution and the Penguin problem</h2>
+  <div class="story"><span class="when">Month 4 · the penguin arrives</span>
+    <p>The sanctuary gets penguins. <code>Penguin</code> extends <code>Bird</code>, so it must have <code>fly()</code>. Arjun makes it raise <code>NotImplementedError</code>. That evening the app's air show crashes halfway, and the dove after the penguin never gets its turn. So he patches the loop: "if it's a penguin, skip it".</p>
+  </div>
+  <h3>First attempt</h3>
+<pre><code class="py">class Penguin(Bird):
+    def fly(self):                        # Bird forces every child to have fly()…
+        raise NotImplementedError("Penguins can't fly")
+
+
+def make_birds_fly(birds):
+    for b in birds:
+        b.fly()
+
+
+make_birds_fly([Pigeon(), Penguin(), Dove()])
+# Pigeon flies
+# NotImplementedError: Penguins can't fly      ← the show crashes; Dove never flies
+
+# the "quick fix" someone adds to the client:
+def make_birds_fly(birds):
+    for b in birds:
+        if isinstance(b, Penguin):        # asking "what kind of bird are you?"
+            continue
+        b.fly()</code></pre>
+  <div class="box warn"><span class="tag">Feel the pain</span>
+    <ul>
+      <li>Code written for <code>Bird</code> crashes when it receives a <code>Penguin</code>.</li>
+      <li>The "fix" (<code>isinstance(b, Penguin)</code>) makes the client ask "what kind of bird are you?"</li>
+      <li>Every new non-flying bird (ostrich, kiwi) means another patch in every client: OCP is broken again.</li>
+    </ul>
+  </div>
+  <div class="box think"><span class="tag">Think first</span>
+    <ol>
+      <li>Is a penguin a bird? Is it a bird <b>that flies</b>?</li>
+      <li><code>Bird</code> promised "every bird can <code>fly()</code>". Was that promise true?</li>
+      <li>Where should <code>fly()</code> live, if not in <code>Bird</code>?</li>
+    </ol>
+    <details><summary>Show hints</summary><ul>
+      <li>Yes, and no. That difference is the whole topic.</li>
+      <li>No. The parent promised something not all children can do.</li>
+      <li>Only in birds that really fly.</li>
+    </ul></details>
+  </div>
+  <p class="oneline">LSP: <strong>a child object must work anywhere its parent is expected, without breaking the program.</strong> If clients need special cases for one child, the hierarchy is wrong.</p>
+  <h3>The better solution (first step)</h3>
+<pre><code class="py">class Bird:                                # only what EVERY bird can do
+    def eat(self):
+        print("Eating")
+
+
+class FlyingBird(Bird):                    # only birds that really fly
+    def fly(self):
+        print("Flying")
+
+
+class NonFlyingBird(Bird):
+    pass
+
+
+class Pigeon(FlyingBird): pass
+class Penguin(NonFlyingBird): pass
+
+
+def make_birds_fly(birds: list[FlyingBird]):   # asks for flying birds only
+    for b in birds:
+        b.fly()
+
+
+make_birds_fly([Pigeon()])                # Flying
+Penguin().eat()                           # Eating  (a penguin is still a Bird)</code></pre>
+  <p>The parent now promises only what <em>every</em> bird can do (eat). Flying lives in <code>FlyingBird</code>, and the air show asks for flying birds only, so a penguin can never be sent there. One more example to remember: a <code>Square</code> that extends <code>Rectangle</code> and changes both sides in <code>setWidth()</code> returns area 16 where the caller expected 20. No crash, still wrong. LSP is about <strong>behaviour</strong>, not just "does it run".</p>
+  <div class="sim" id="sim-lsp">
+<div class="sim-head"><span class="ttl">The evening air show</span><span class="live">Live</span></div>
+<div class="sim-body">
+<div class="row"><label for="ls-p">Penguin.fly()</label><select id="ls-p"><option value="raise">raises NotImplementedError</option><option value="noop">does nothing (pass)</option><option value="patch">client checks isinstance</option></select><label><input id="ls-k" type="checkbox"/> add a Kiwi too</label><button class="btn" id="ls-go" type="button">Start the show</button></div>
+<div aria-live="polite" class="result" id="ls-out"></div>
+</div>
+</div>
+  <div class="box real"><span class="tag">Real world</span>
+<p>A classic example in Python itself: code that accepts "a file-like object" and calls <code>.seek()</code> breaks when given a network stream, which can't seek. Well-designed APIs check a narrower capability (<code>stream.seekable()</code>) instead of assuming every child can do everything. The principle is named after Barbara Liskov, who described it in 1987.</p>
+</div>
+  <div class="box analogy"><span class="tag">Analogy</span>
+<p><strong>A substitute teacher.</strong> If the maths teacher is absent, a substitute should be able to take the maths class. A substitute who says "I don't do maths" when the timetable says maths isn't a valid substitute, however good a teacher they are.</p>
+</div>
+  <div class="vid" data-vid="v5">
+<div class="vid-head"><span class="ttl">Watch: the penguin breaks the air show</span><span class="live">Animated video</span></div>
+<div class="vid-stage"><svg aria-label="Animation: the client sends fly() to pigeon, which flies; then to penguin, which raises an error; the dove never receives its message." class="dg" role="img" viewbox="0 0 760 230">
+<g class="ve" id="v5-k"><rect class="bw" height="56" rx="8" width="170" x="20" y="90"></rect><text class="t-m" text-anchor="middle" x="105" y="122">air show</text></g>
+<g class="ve" id="v5-b"><rect class="ba" height="46" rx="8" width="200" x="320" y="20"></rect><text class="t-m" text-anchor="middle" x="420" y="48">Pigeon ✓ flies</text><rect class="b" height="46" id="v5-pg" rx="8" width="200" x="320" y="95"></rect><text class="t-m" id="v5-pt" text-anchor="middle" x="420" y="123">Penguin</text><rect class="b" height="46" rx="8" width="200" x="320" y="170"></rect><text class="t-m" id="v5-dt" text-anchor="middle" x="420" y="198">Dove</text></g>
+<g class="ve" data-t0="translate(0px,0px)" id="v5-m"><circle class="ba" cx="200" cy="118" r="8"></circle><text class="t-s" text-anchor="middle" x="200" y="104">fly()</text></g>
+<g class="ve" id="v5-msg"><text class="t-b" id="v5-mt" text-anchor="middle" x="650" y="122"> </text></g>
+</svg></div>
+<p aria-live="polite" class="vid-cap">Press Play to start.</p>
+<div class="vid-bar"><button class="btn vid-play" type="button">Play</button><div class="vid-prog" title="Click to jump"><div></div></div><span class="vid-time">0:00</span><label><input class="vid-voice" type="checkbox"/> Narrate aloud</label></div>
+</div>
+  <div class="box remember"><span class="tag">Remember</span>
+<ul><li>A child must keep every promise the parent makes; callers should never need <code>isinstance</code> checks.</li><li>No-op or exception for an unsupported method = the method is in the wrong place.</li></ul>
+</div>
+  <div class="quiz"><div class="quiz-head">Check yourself<span>2 questions</span></div>
+<div class="mcq" data-ans="c"><p class="q">1. A client loop contains <code>if isinstance(b, Penguin): continue</code>. What does it tell you?</p><div class="choices">
+<button data-k="a" type="button"><b>A</b>The client is well designed</button>
+<button data-k="b" type="button"><b>B</b>Penguins need a faster <code>fly()</code></button>
+<button data-k="c" type="button"><b>C</b><code>Penguin</code> can't substitute for <code>Bird</code>: an LSP violation patched in the client</button>
+<button data-k="d" type="button"><b>D</b>Nothing</button></div>
+<p class="why">Every new non-flying bird would need another patch: OCP breaks too.</p><button class="btn ghost retry" type="button">Try again</button></div>
+<div class="mcq" data-ans="b"><p class="q">2. <code>stretch(Square(2, 2))</code> returns 16 with no error. Why is that an LSP violation?</p><div class="choices">
+<button data-k="a" type="button"><b>A</b>It raised an exception</button>
+<button data-k="b" type="button"><b>B</b>Code written for <code>Rectangle</code> gets a wrong result from the child: behaviour broke, not syntax</button>
+<button data-k="c" type="button"><b>C</b>Squares can't inherit</button>
+<button data-k="d" type="button"><b>D</b>16 is correct</button></div>
+<p class="why">LSP is about behaviour. Running is not the same as being correct.</p><button class="btn ghost retry" type="button">Try again</button></div>
+</div>
+</section>
+
+<!-- ============ T5 ============ -->
+<section id="t5">
+  <h2><span class="lessonno">05</span>Class explosion: why 2ⁿ subclasses don't scale</h2>
+  <div class="story"><span class="when">Month 4 · the dance feature</span>
+    <p>The FlyingBird split worked, and the penguin is safe. Then the product team adds dancing. Pigeons fly and dance; doves only fly; penguins only dance; kiwis do neither. Arjun's tree has to split again.</p>
+  </div>
+  <h3>First attempt</h3>
+<pre><code class="py">class Bird: pass
+class FlyingBird(Bird): pass
+class NonFlyingBird(Bird): pass
+
+# then the "dance" feature arrives…
+class FlyingDancingBird(FlyingBird): pass           # pigeon
+class FlyingNonDancingBird(FlyingBird): pass        # dove
+class NonFlyingDancingBird(NonFlyingBird): pass     # penguin
+class NonFlyingNonDancingBird(NonFlyingBird): pass  # kiwi
+
+# …then "swim", "sing", "migrate"…
+for n in (2, 3, 10):
+    print(n, "behaviours →", 2 ** n, "classes")
+# 2 behaviours → 4 classes
+# 3 behaviours → 8 classes
+# 10 behaviours → 1024 classes</code></pre>
+  <div class="box warn"><span class="tag">Feel the pain</span>
+    <ul>
+      <li>Two yes/no behaviours already need four classes, with names that are hard to read.</li>
+      <li>Every new behaviour doubles the tree: 3 → 8 classes, 10 → 1,024.</li>
+      <li>A bird can sit in only one place in a tree, but its abilities are independent of each other.</li>
+    </ul>
+  </div>
+  <div class="box think"><span class="tag">Think first</span>
+    <ol>
+      <li>Swimming arrives next month. How many classes then?</li>
+      <li>Is "can fly" really a <b>family</b> a bird belongs to, or a <b>capability</b> it has?</li>
+      <li>What if each bird could simply <b>pick</b> its capabilities, like ticking boxes?</li>
+    </ol>
+    <details><summary>Show hints</summary><ul>
+      <li>8.</li>
+      <li>A capability. A bird can have several, in any combination.</li>
+      <li>That's exactly the next principle.</li>
+    </ul></details>
+  </div>
+  <p class="oneline">Modelling independent capabilities with subclasses needs one class per combination: <strong>n behaviours → 2ⁿ classes.</strong> This is called a <strong>class explosion</strong>.</p>
+  <p>The split in topic 4 was a real step forward (the penguin's mistake is now caught by design, not at runtime), but inheritance gives a class one place in one tree. The way out isn't a deeper tree: it's letting each bird <em>pick</em> its capabilities. That's the next topic.</p>
+  <div class="sim" id="sim-explode">
+<div class="sim-head"><span class="ttl">Add behaviours, count the classes</span><span class="live">Live</span></div>
+<div class="sim-body">
+<div class="row"><label for="ex-n">behaviours</label><input id="ex-n" max="10" min="1" type="range" value="2"/><b id="ex-nv" style="font-family:var(--font-mono)">2</b></div>
+<div aria-live="polite" class="result" id="ex-out"></div>
+</div>
+</div>
+  <div class="box real"><span class="tag">Real world</span>
+<p>Game engines hit this early: enemies that can fly, swim, shoot, teleport… Modern engines (Unity's component system, entity-component-system designs) attach capabilities as separate components instead of encoding them in a class tree, for exactly this reason.</p>
+</div>
+  <div class="box analogy"><span class="tag">Analogy</span>
+<p><strong>Printing a menu for every combination.</strong> A pizza shop with 10 optional toppings doesn't print 1,024 menus, one per combination. It prints one list of toppings and lets you tick the ones you want.</p>
+</div>
+  <div class="vid" data-vid="v6">
+<div class="vid-head"><span class="ttl">Watch: the tree doubles with each behaviour</span><span class="live">Animated video</span></div>
+<div class="vid-stage"><svg aria-label="Animation: Bird splits into flying and non-flying; each splits into dancing and non-dancing, giving four; swimming would double it to eight." class="dg" role="img" viewbox="0 0 760 230">
+<g class="ve" id="v6-a"><rect class="bw" height="40" rx="6" width="160" x="300" y="10"></rect><text class="t-m" text-anchor="middle" x="380" y="35">Bird</text></g>
+<g class="ve" id="v6-b"><rect class="b" height="40" rx="6" width="200" x="120" y="70"></rect><text class="t-s" text-anchor="middle" x="220" y="95">FlyingBird</text><rect class="b" height="40" rx="6" width="200" x="440" y="70"></rect><text class="t-s" text-anchor="middle" x="540" y="95">NonFlyingBird</text></g>
+<g class="ve" id="v6-c"><rect class="bd" height="40" rx="6" width="170" x="20" y="130"></rect><text class="t-s" text-anchor="middle" x="105" y="155">FlyingDancing</text><rect class="bd" height="40" rx="6" width="170" x="200" y="130"></rect><text class="t-s" text-anchor="middle" x="285" y="155">FlyingNonDancing</text><rect class="bd" height="40" rx="6" width="170" x="390" y="130"></rect><text class="t-s" text-anchor="middle" x="475" y="155">NonFlyingDancing</text><rect class="bd" height="40" rx="6" width="170" x="570" y="130"></rect><text class="t-s" text-anchor="middle" x="655" y="155">NonFlyingNonDancing</text></g>
+<g class="ve" id="v6-msg"><text class="t-b" text-anchor="middle" x="380" y="205">+ swimming → 8 · + singing → 16 · 10 behaviours → 1,024</text></g>
+</svg></div>
+<p aria-live="polite" class="vid-cap">Press Play to start.</p>
+<div class="vid-bar"><button class="btn vid-play" type="button">Play</button><div class="vid-prog" title="Click to jump"><div></div></div><span class="vid-time">0:00</span><label><input class="vid-voice" type="checkbox"/> Narrate aloud</label></div>
+</div>
+  <div class="box remember"><span class="tag">Remember</span>
+<ul><li>Splitting the tree fixed the penguin at design time, but n behaviours → 2ⁿ classes.</li><li>Independent capabilities shouldn't be encoded in one inheritance tree.</li></ul>
+</div>
+  <div class="quiz"><div class="quiz-head">Check yourself<span>2 questions</span></div>
+<div class="mcq" data-ans="c"><p class="q">1. Fly, dance and swim, as subclasses for every combination: how many leaf classes?</p><div class="choices">
+<button data-k="a" type="button"><b>A</b>3</button>
+<button data-k="b" type="button"><b>B</b>6</button>
+<button data-k="c" type="button"><b>C</b>8</button>
+<button data-k="d" type="button"><b>D</b>9</button></div>
+<p class="why">2 × 2 × 2 = 2³ = 8.</p><button class="btn ghost retry" type="button">Try again</button></div>
+<div class="mcq" data-ans="a"><p class="q">2. What did the FlyingBird/NonFlyingBird split get right?</p><div class="choices">
+<button data-k="a" type="button"><b>A</b>The penguin is no longer something that can be asked to fly, so the error is caught by design, not at runtime</button>
+<button data-k="b" type="button"><b>B</b>It scales to any number of behaviours</button>
+<button data-k="c" type="button"><b>C</b>It removed the Bird class</button>
+<button data-k="d" type="button"><b>D</b>Nothing</button></div>
+<p class="why">Right idea (separate capabilities), wrong tool (one tree).</p><button class="btn ghost retry" type="button">Try again</button></div>
+</div>
+</section>
+
+<!-- ============ T6 ============ -->
+<section id="t6">
+  <h2><span class="lessonno">06</span>I · Interface Segregation Principle</h2>
+  <div class="story"><span class="when">Month 5 · one interface for everything?</span>
+    <p>Arjun tries to escape the explosion with one interface for all "performing" birds: <code>Performable</code>, with <code>fly()</code> and <code>dance()</code>. The penguin wants to dance in the show, so it implements <code>Performable</code>… and is forced to write <code>fly()</code> again.</p>
+  </div>
+  <h3>First attempt</h3>
+<pre><code class="py">class Performable(ABC):                   # one BIG interface
+    @abstractmethod
+    def fly(self): ...
+
+    @abstractmethod
+    def dance(self): ...
+
+
+class Penguin(Bird, Performable):
+    def dance(self):
+        print("Penguin dances")
+
+    def fly(self):                         # forced to write this. The Penguin problem again!
+        raise NotImplementedError("Penguins can't fly")</code></pre>
+  <div class="box warn"><span class="tag">Feel the pain</span>
+    <ul>
+      <li>The penguin must implement a method it can never honour: the Penguin problem is back.</li>
+      <li>A bird that only flies would be forced to implement <code>dance()</code>.</li>
+      <li>Every new method added to <code>Performable</code> forces every class to change.</li>
+    </ul>
+  </div>
+  <div class="box think"><span class="tag">Think first</span>
+    <ol>
+      <li>Which birds need <code>fly()</code>? Which need <code>dance()</code>? Are they the same birds?</li>
+      <li>What if <code>Performable</code> were split into two tiny pieces?</li>
+    </ol>
+    <details><summary>Show hints</summary><ul>
+      <li>No: pigeon both, dove fly only, penguin dance only.</li>
+      <li><code>Flyable</code> and <code>Danceable</code>. Each bird takes only the ones it can really do.</li>
+    </ul></details>
+  </div>
+  <p class="oneline">ISP: <strong>no class should be forced to depend on methods it doesn't use.</strong> Prefer several small interfaces over one big one.</p>
+  <h3>The better solution</h3>
+<pre><code class="py">from abc import ABC, abstractmethod
+
+
+class Bird:                                # what EVERY bird has
+    def eat(self):
+        print("Eating")
+
+
+class Flyable(ABC):                        # small interface: one capability
+    @abstractmethod
+    def fly(self): ...
+
+
+class Danceable(ABC):                      # another small interface
+    @abstractmethod
+    def dance(self): ...
+
+
+class Pigeon(Bird, Flyable, Danceable):    # picks fly + dance
+    def fly(self):
+        print("Pigeon flies")
+
+    def dance(self):
+        print("Pigeon dances")
+
+
+class Dove(Bird, Flyable):                 # picks fly only
+    def fly(self):
+        print("Dove flies")
+
+
+class Penguin(Bird, Danceable):            # picks dance only: no fly() to fake
+    def dance(self):
+        print("Penguin dances")
+
+
+def make_bird_fly(b: Flyable):             # asks only for what it needs
+    b.fly()
+
+
+make_bird_fly(Dove())                      # Dove flies
+# make_bird_fly(Penguin())  ← mypy: incompatible type "Penguin"; expected "Flyable"</code></pre>
+  <p><code>Bird</code> keeps only what every bird has. Capabilities are small abstract classes (Python's way of writing interfaces), and a Python class can inherit from several of them: the pigeon takes <code>Flyable</code> and <code>Danceable</code>, the dove only <code>Flyable</code>, the penguin only <code>Danceable</code>. No class fakes anything, so LSP holds automatically, and 3 capabilities need 3 interfaces instead of 8 classes. Clients ask only for what they use: <code>make_bird_fly</code> takes a <code>Flyable</code>, so passing a penguin is rejected by mypy before the program runs.</p>
+  <div class="sim" id="sim-isp">
+<div class="sim-head"><span class="ttl">Build a bird from capabilities</span><span class="live">Live</span></div>
+<div class="sim-body">
+<div class="row"><label for="is-b">bird</label><select id="is-b"><option>Pigeon</option><option>Dove</option><option>Penguin</option><option>Duck</option></select><label><input checked="" id="is-f" type="checkbox"/> Flyable</label><label><input checked="" id="is-d" type="checkbox"/> Danceable</label><label><input id="is-s" type="checkbox"/> Swimmable</label><label><input id="is-fat" type="checkbox"/> use fat <code>Performable</code> instead</label></div>
+<div aria-live="polite" class="result" id="is-out"></div>
+</div>
+</div>
+  <div class="box tip"><span class="tag">Python note</span>
+<p>Python offers two ways to write an "interface". An <strong>ABC</strong> (as above) is explicit: classes inherit from it, and <code>isinstance</code> works. A <strong><code>typing.Protocol</code></strong> (ADV 7) is structural: any class that has a <code>fly()</code> method counts as <code>Flyable</code> for mypy, without inheriting anything. ISP applies equally to both: keep each one small.</p>
+</div>
+  <div class="box real"><span class="tag">Real world</span>
+<p>Python's standard library is full of tiny interfaces: <code>Iterable</code> (just <code>__iter__</code>), <code>Sized</code> (just <code>__len__</code>), <code>Container</code> (just <code>__contains__</code>), <code>Hashable</code>. A function that only needs to loop asks for <code>Iterable</code>, not for a full <code>list</code>.</p>
+</div>
+  <div class="box analogy"><span class="tag">Analogy</span>
+<p><strong>A driving licence with categories.</strong> Your licence lists exactly what you may drive: two-wheeler, car, heavy vehicle. Nobody is forced to qualify on trucks to ride a scooter. One fat "drive everything" licence would exclude most people.</p>
+</div>
+  <div class="vid" data-vid="v7">
+<div class="vid-head"><span class="ttl">Watch: each bird plugs into the capabilities it has</span><span class="live">Animated video</span></div>
+<div class="vid-stage"><svg aria-label="Animation: Pigeon connects to Bird, Flyable and Danceable; Dove to Bird and Flyable; Penguin to Bird and Danceable; the air show only accepts Flyables, so the penguin is never sent fly()." class="dg" role="img" viewbox="0 0 760 240">
+<g class="ve" id="v7-i"><rect class="bw" height="44" rx="8" width="200" x="20" y="20"></rect><text class="t-m" text-anchor="middle" x="120" y="47">Bird</text><rect class="bw" height="44" rx="8" width="200" x="280" y="20"></rect><text class="t-m" text-anchor="middle" x="380" y="47">Flyable</text><rect class="bw" height="44" rx="8" width="200" x="540" y="20"></rect><text class="t-m" text-anchor="middle" x="640" y="47">Danceable</text></g>
+<g class="ve" id="v7-p"><rect class="ba" height="44" rx="8" width="200" x="20" y="110"></rect><text class="t-m" text-anchor="middle" x="120" y="137">Pigeon</text><line class="ln" x1="120" x2="120" y1="110" y2="64"></line><line class="ln" x1="160" x2="380" y1="110" y2="64"></line><line class="ln" x1="200" x2="640" y1="110" y2="64"></line></g>
+<g class="ve" id="v7-d"><rect class="ba" height="44" rx="8" width="200" x="280" y="110"></rect><text class="t-m" text-anchor="middle" x="380" y="137">Dove</text><line class="ln" x1="300" x2="140" y1="110" y2="64"></line><line class="ln" x1="380" x2="380" y1="110" y2="64"></line></g>
+<g class="ve" id="v7-n"><rect class="ba" height="44" rx="8" width="200" x="540" y="110"></rect><text class="t-m" text-anchor="middle" x="640" y="137">Penguin</text><line class="ln" x1="560" x2="200" y1="110" y2="64"></line><line class="ln" x1="640" x2="640" y1="110" y2="64"></line></g>
+<g class="ve" id="v7-s"><rect class="b" height="44" rx="8" width="360" x="200" y="186"></rect><text class="t-m" text-anchor="middle" x="380" y="213">air_show(flyers: list[Flyable])</text></g>
+</svg></div>
+<p aria-live="polite" class="vid-cap">Press Play to start.</p>
+<div class="vid-bar"><button class="btn vid-play" type="button">Play</button><div class="vid-prog" title="Click to jump"><div></div></div><span class="vid-time">0:00</span><label><input class="vid-voice" type="checkbox"/> Narrate aloud</label></div>
+</div>
+  <div class="box remember"><span class="tag">Remember</span>
+<ul><li>Small capability interfaces; each class picks only what it can honour.</li><li>Clients ask for the narrowest interface they use. Fat interfaces bring the Penguin back.</li></ul>
+</div>
+  <div class="quiz"><div class="quiz-head">Check yourself<span>2 questions</span></div>
+<div class="mcq" data-ans="b"><p class="q">1. Why does a <code>Performable</code> interface with <code>fly()</code> and <code>dance()</code> violate ISP?</p><div class="choices">
+<button data-k="a" type="button"><b>A</b>Interfaces may only have one method by law</button>
+<button data-k="b" type="button"><b>B</b>A penguin that only dances is forced to implement <code>fly()</code> too</button>
+<button data-k="c" type="button"><b>C</b>It's too slow</button>
+<button data-k="d" type="button"><b>D</b>It doesn't violate ISP</button></div>
+<p class="why">Forced, unused methods recreate the penguin problem.</p><button class="btn ghost retry" type="button">Try again</button></div>
+<div class="mcq" data-ans="d"><p class="q">2. How does a duck that flies, swims and doesn't dance look?</p><div class="choices">
+<button data-k="a" type="button"><b>A</b><code>class Duck(FlyingSwimmingNonDancingBird)</code></button>
+<button data-k="b" type="button"><b>B</b><code>class Duck(Bird)</code> with an empty <code>dance()</code></button>
+<button data-k="c" type="button"><b>C</b><code>class Duck(Performable)</code></button>
+<button data-k="d" type="button"><b>D</b><code>class Duck(Bird, Flyable, Swimmable)</code></button></div>
+<p class="why">Tick the capabilities it has; nothing more.</p><button class="btn ghost retry" type="button">Try again</button></div>
+</div>
+</section>
+
+<!-- ============ T7 ============ -->
+<section id="t7">
+  <h2><span class="lessonno">07</span>D · Dependency Inversion Principle</h2>
+  <div class="story"><span class="when">Month 6 · how high does a dove fly?</span>
+    <p>Flying gets detail: some birds fly high, some fly low. Arjun writes a <code>LowFlyingBird</code> helper and has <code>Dove</code> create it and call it. A week later: "Doves should fly high." He must open <code>Dove</code> again and change the helper class, the field, and the method it calls.</p>
+  </div>
+  <h3>First attempt</h3>
+<pre><code class="py">class LowFlyingBird:
+    def low_fly(self):
+        print("flies low")
+
+
+class Dove:
+    def __init__(self):
+        self.helper = LowFlyingBird()      # Dove is glued to ONE concrete class
+
+    def fly(self):
+        self.helper.low_fly()              # …and to its method name
+
+
+Dove().fly()                               # flies low
+# New rule: "doves fly high". We must open Dove and change it.</code></pre>
+  <div class="box warn"><span class="tag">Feel the pain</span>
+    <ul>
+      <li><code>Dove</code> is glued to one concrete class and one method name.</li>
+      <li>Changing <em>how</em> a dove flies means editing the <code>Dove</code> class itself.</li>
+      <li>Another kind of flying (gliding?) means editing every bird that uses it.</li>
+    </ul>
+  </div>
+  <div class="box think"><span class="tag">Think first</span>
+    <ol>
+      <li>Does <code>Dove</code> care <em>which</em> flying helper it has, or only that it can ask "fly"?</li>
+      <li>What if both "high" and "low" helpers followed the same small interface?</li>
+    </ol>
+    <details><summary>Show hints</summary><ul>
+      <li>Only that it can ask. Knowing the exact class is unnecessary coupling.</li>
+      <li>Then <code>Dove</code> could depend on that interface (call it <code>Flyer</code>) instead of on a concrete helper.</li>
+    </ul></details>
+  </div>
+  <p class="oneline">DIP: <strong>high-level classes should not depend on low-level concrete classes; both should depend on an abstraction.</strong></p>
+  <h3>The better solution</h3>
+<pre><code class="py">class Flyer(ABC):                          # the abstraction in the middle
+    @abstractmethod
+    def fly_altitude(self): ...
+
+
+class HighFlyer(Flyer):
+    def fly_altitude(self):
+        print("flies high")
+
+
+class LowFlyer(Flyer):
+    def fly_altitude(self):
+        print("flies low")
+
+
+class Dove:
+    def __init__(self):
+        self.flyer = HighFlyer()           # depends on Flyer… but still picks one itself
+
+    def fly(self):
+        self.flyer.fly_altitude()          # talks only to the Flyer abstraction
+
+
+Dove().fly()                               # flies high</code></pre>
+  <p><code>Dove</code> now talks only to <code>Flyer</code>; <code>HighFlyer</code> and <code>LowFlyer</code> both implement it. The arrows that pointed from <code>Dove</code> to a concrete helper now point from both sides to the abstraction in the middle: they've been "inverted". (This shape is a famous design pattern: <strong>Strategy</strong>.) But look at one line: <code>Dove</code> still creates <code>HighFlyer()</code> itself. That's the next pain.</p>
+  <div class="sim" id="sim-dip">
+<div class="sim-head"><span class="ttl">A requirement changes: what must be edited?</span><span class="live">Live</span></div>
+<div class="sim-body">
+<div class="row"><label for="dp-d">design</label><select id="dp-d"><option value="tight">Dove → LowFlyingBird (concrete)</option><option selected="" value="dip">Dove → Flyer ← High/Low</option></select></div>
+<div class="row" id="dp-btns"></div>
+<div aria-live="polite" class="result" id="dp-out">Pick a requirement.</div>
+</div>
+</div>
+  <div class="box real"><span class="tag">Real world</span>
+<p>This is why checkout systems can add a new payment provider in days: the order service talks to a payment interface, and each provider (UPI app, card network, wallet) is a separate implementation behind it. The same idea lets the same code use a real SMS gateway in production and a fake one in tests.</p>
+</div>
+  <div class="box analogy"><span class="tag">Analogy</span>
+<p><strong>A phone charger and a USB-C socket.</strong> Your phone doesn't care which company made the charger; it depends on the USB-C standard (the abstraction). Chargers depend on the same standard. Phone and charger never depend on each other directly.</p>
+</div>
+  <div class="vid" data-vid="v8">
+<div class="vid-head"><span class="ttl">Watch: the arrow gets inverted</span><span class="live">Animated video</span></div>
+<div class="vid-stage"><svg aria-label="Animation: Dove points directly at LowFlyingBird; then a Flyer abstraction appears between them; Dove points at Flyer, and both HighFlyer and LowFlyer point up at Flyer; a fly message travels from Dove through Flyer to whichever concrete flyer is plugged in." class="dg" role="img" viewbox="0 0 760 230">
+<g class="ve" id="v8-d"><rect class="bw" height="56" rx="8" width="160" x="20" y="90"></rect><text class="t-m" text-anchor="middle" x="100" y="122">Dove</text></g>
+<g class="ve" id="v8-t"><line class="ln" x1="180" x2="560" y1="118" y2="118"></line><rect class="bd" height="56" rx="8" width="180" x="560" y="90"></rect><text class="t-m" text-anchor="middle" x="650" y="122">LowFlyingBird</text></g>
+<g class="ve" id="v8-f"><rect class="ba" height="56" rx="8" width="180" x="290" y="90"></rect><text class="t-m" text-anchor="middle" x="380" y="116">Flyer</text><text class="t-s" text-anchor="middle" x="380" y="134">(abstraction)</text><line class="ln" x1="180" x2="290" y1="118" y2="118"></line></g>
+<g class="ve" id="v8-c"><rect class="b" height="46" rx="8" width="180" x="560" y="30"></rect><text class="t-m" text-anchor="middle" x="650" y="58">HighFlyer</text><rect class="b" height="46" rx="8" width="180" x="560" y="160"></rect><text class="t-m" text-anchor="middle" x="650" y="188">LowFlyer</text><line class="ln" x1="560" x2="470" y1="53" y2="105"></line><line class="ln" x1="560" x2="470" y1="183" y2="131"></line></g>
+<g class="ve" data-t0="translate(0px,0px)" id="v8-m"><circle class="ba" cx="190" cy="118" r="8"></circle></g>
+</svg></div>
+<p aria-live="polite" class="vid-cap">Press Play to start.</p>
+<div class="vid-bar"><button class="btn vid-play" type="button">Play</button><div class="vid-prog" title="Click to jump"><div></div></div><span class="vid-time">0:00</span><label><input class="vid-voice" type="checkbox"/> Narrate aloud</label></div>
+</div>
+  <div class="box remember"><span class="tag">Remember</span>
+<ul><li>High-level and low-level classes both depend on an abstraction in the middle.</li><li>DIP alone still leaves <code>HighFlyer()</code> inside the class: that's for DI to fix.</li></ul>
+</div>
+  <div class="quiz"><div class="quiz-head">Check yourself<span>2 questions</span></div>
+<div class="mcq" data-ans="c"><p class="q">1. <code>OrderService</code> contains <code>self.upi = UPI()</code> and calls <code>self.upi.pay_via_upi()</code>. The problem?</p><div class="choices">
+<button data-k="a" type="button"><b>A</b>UPI is slow</button>
+<button data-k="b" type="button"><b>B</b>It violates SRP</button>
+<button data-k="c" type="button"><b>C</b>A high-level class depends on a concrete low-level class: adding cards means editing <code>OrderService</code></button>
+<button data-k="d" type="button"><b>D</b>Nothing</button></div>
+<p class="why">Depend on a <code>PaymentMethod</code> abstraction instead.</p><button class="btn ghost retry" type="button">Try again</button></div>
+<div class="mcq" data-ans="a"><p class="q">2. <code>Dove</code> depends on <code>Flyer</code> but writes <code>self.flyer = HighFlyer()</code> in <code>__init__</code>. What's still wrong?</p><div class="choices">
+<button data-k="a" type="button"><b>A</b>Dove still chooses the concrete class itself, so changing it still means editing Dove</button>
+<button data-k="b" type="button"><b>B</b>Nothing at all</button>
+<button data-k="c" type="button"><b>C</b><code>Flyer</code> must not be abstract</button>
+<button data-k="d" type="button"><b>D</b>It breaks LSP</button></div>
+<p class="why">DIP (depend on the abstraction) is done; DI (receive it from outside) isn't.</p><button class="btn ghost retry" type="button">Try again</button></div>
+</div>
+</section>
+
+<!-- ============ T8 ============ -->
+<section id="t8">
+  <h2><span class="lessonno">08</span>Dependency Injection: hand the dependency in</h2>
+  <div class="story"><span class="when">Month 6 · city pigeons and racing pigeons</span>
+    <p>City pigeons fly low; racing pigeons fly high. Both are <code>Pigeon</code>s. But the class picks its own flyer inside, so one <code>Pigeon</code> class can only ever fly one way. And the tester asks: "How do I test <code>fly()</code> with a fake flyer?"</p>
+  </div>
+  <h3>First attempt</h3>
+<pre><code class="py">class Pigeon:
+    def __init__(self):
+        self.flyer = HighFlyer()           # chosen INSIDE the class
+
+    def fly(self):
+        self.flyer.fly_altitude()
+
+
+Pigeon().fly()                             # flies high
+# City pigeons fly low, racing pigeons fly high. One Pigeon class can't do both.
+# And a test can't swap in a fake flyer.</code></pre>
+  <div class="box warn"><span class="tag">Feel the pain</span>
+    <ul>
+      <li>The class decides its own parts, so every object of it behaves the same.</li>
+      <li>A second kind of pigeon means a second class, or an edit.</li>
+      <li>Tests can't swap in a fake helper.</li>
+    </ul>
+  </div>
+  <div class="box think"><span class="tag">Think first</span>
+    <ol>
+      <li>Who should decide whether a pigeon flies high or low: the <code>Pigeon</code> class, or whoever <em>creates</em> the pigeon?</li>
+      <li>How could the flyer get <em>into</em> the pigeon from outside?</li>
+    </ol>
+    <details><summary>Show hints</summary><ul>
+      <li>Whoever creates it. The class should just use what it's given.</li>
+      <li>Through <code>__init__</code>: pass the flyer in as an argument.</li>
+    </ul></details>
+  </div>
+  <p class="oneline"><strong>Dependency injection (DI):</strong> a class receives its dependencies from outside, usually through <code>__init__</code>, instead of creating them itself. DIP says <em>what</em> to depend on (an abstraction); DI says <em>how</em> it arrives (handed in).</p>
+  <h3>The better solution</h3>
+<pre><code class="py">class Pigeon:
+    def __init__(self, flyer: Flyer):      # the flyer is HANDED IN (injected)
+        self.flyer = flyer
+
+    def fly(self):
+        self.flyer.fly_altitude()
+
+
+class FakeFlyer(Flyer):                    # for tests
+    def fly_altitude(self):
+        print("fake flight")
+
+
+Pigeon(LowFlyer()).fly()                   # flies low    (city pigeon)
+Pigeon(HighFlyer()).fly()                  # flies high   (racing pigeon, same class!)
+Pigeon(FakeFlyer()).fly()                  # fake flight  (a test)</code></pre>
+  <p>One <code>Pigeon</code> class, three behaviours, zero edits. All the "which concrete class?" decisions move to one place where objects are created (often called the <em>composition root</em>). Remember the difference: you can depend on an abstraction and still create the concrete class yourself (topic 7), so you usually want <strong>both</strong> DIP and DI.</p>
+  <div class="sim" id="sim-di">
+<div class="sim-head"><span class="ttl">The injector: wire the aviary</span><span class="live">Live</span></div>
+<div class="sim-body">
+<div class="row"><label for="di-p">Pigeon gets</label><select id="di-p"><option value="HighFlyer">HighFlyer()</option><option value="LowFlyer">LowFlyer()</option><option value="FakeFlyer">FakeFlyer()</option></select><label for="di-d">Dove gets</label><select id="di-d"><option value="LowFlyer">LowFlyer()</option><option value="HighFlyer">HighFlyer()</option><option value="FakeFlyer">FakeFlyer()</option></select><label for="di-o">checkout pays with</label><select id="di-o"><option value="UPI">UPI()</option><option value="Card">Card()</option><option value="NetBanking">NetBanking()</option></select><button class="btn" id="di-go" type="button">Build and run</button></div>
+<div aria-live="polite" class="result" id="di-out"></div>
+</div>
+</div>
+  <div class="box real"><span class="tag">Real world</span>
+<p>Frameworks automate the wiring when graphs get big. In Python, FastAPI's <code>Depends(...)</code>, which you'll use later in this course to inject a database session or the current user into each endpoint. Same idea as our composition root, done for you.</p>
+</div>
+  <div class="box analogy"><span class="tag">Analogy</span>
+<p><strong>A camera body and lenses.</strong> The camera doesn't weld a lens to itself; you attach whichever lens the shot needs (injection), through a standard mount (the abstraction). For testing the camera, the shop can attach a cheap test lens.</p>
+</div>
+  <div class="vid" data-vid="v9">
+<div class="vid-head"><span class="ttl">Watch: the flyer is handed in from outside</span><span class="live">Animated video</span></div>
+<div class="vid-stage"><svg aria-label="Animation: the composition root creates a LowFlyer and hands it into Pigeon's constructor; later a HighFlyer is handed into a second Pigeon; a test hands in a FakeFlyer; the same Pigeon class behaves three ways." class="dg" role="img" viewbox="0 0 760 230">
+<g class="ve" id="v9-r"><rect class="bw" height="56" rx="8" width="200" x="20" y="20"></rect><text class="t-m" text-anchor="middle" x="120" y="46">main code</text><text class="t-s" text-anchor="middle" x="120" y="64">composition root</text></g>
+<g class="ve" data-t0="translate(0px,0px)" id="v9-x"><rect class="ba" height="40" rx="6" width="160" x="40" y="100"></rect><text class="t-s" id="v9-xt" text-anchor="middle" x="120" y="125">LowFlyer()</text></g>
+<g class="ve" id="v9-p"><rect class="b" height="80" rx="10" width="320" x="420" y="80"></rect><text class="t-m" text-anchor="middle" x="580" y="106">Pigeon(name, flyer)</text><text class="t-s" id="v9-pt" text-anchor="middle" x="580" y="140">flyer = ?</text></g>
+<g class="ve" id="v9-msg"><text class="t-b" id="v9-mt" text-anchor="middle" x="380" y="205"> </text></g>
+</svg></div>
+<p aria-live="polite" class="vid-cap">Press Play to start.</p>
+<div class="vid-bar"><button class="btn vid-play" type="button">Play</button><div class="vid-prog" title="Click to jump"><div></div></div><span class="vid-time">0:00</span><label><input class="vid-voice" type="checkbox"/> Narrate aloud</label></div>
+</div>
+  <div class="box remember"><span class="tag">Remember</span>
+<ul><li>Receive dependencies through the constructor; choose concrete classes in one place.</li><li>DIP = depend on abstractions. DI = hand them in. ISP keeps those abstractions small.</li></ul>
+</div>
+  <div class="quiz"><div class="quiz-head">Check yourself<span>2 questions</span></div>
+<div class="mcq" data-ans="d"><p class="q">1. What is the clearest benefit of <code>Pigeon(name, flyer: Flyer)</code> over creating <code>HighFlyer()</code> inside?</p><div class="choices">
+<button data-k="a" type="button"><b>A</b>Less memory</button>
+<button data-k="b" type="button"><b>B</b>It's faster</button>
+<button data-k="c" type="button"><b>C</b>No need for an abstraction</button>
+<button data-k="d" type="button"><b>D</b>The same class can behave differently, and tests can pass a fake, with no edits to Pigeon</button></div>
+<p class="why">The decision moves out of the class to whoever builds it.</p><button class="btn ghost retry" type="button">Try again</button></div>
+<div class="mcq" data-ans="b"><p class="q">2. Which statement is correct?</p><div class="choices">
+<button data-k="a" type="button"><b>A</b>DI and DIP are two names for the same thing</button>
+<button data-k="b" type="button"><b>B</b>DIP says depend on abstractions; DI says receive dependencies from outside. You usually want both</button>
+<button data-k="c" type="button"><b>C</b>DI requires a framework</button>
+<button data-k="d" type="button"><b>D</b>DIP forbids constructors</button></div>
+<p class="why">A constructor parameter is all the DI you need for small systems.</p><button class="btn ghost retry" type="button">Try again</button></div>
+</div>
+</section>
+
+<!-- ============ T9 ============ -->
+<section id="t9">
+  <h2><span class="lessonno">09</span>One more story: the Pakshi shop</h2>
+  <div class="story"><span class="when">Month 7 · selling bird food</span>
+    <p>Pakshi adds a small shop: bird food and binoculars. Arjun, now confident, writes the checkout fast: one method that checks the payment type and also sends the confirmation SMS. Meera smiles and asks the class one question: "How many principles does this break?"</p>
+  </div>
+  <h3>First attempt</h3>
+<pre><code class="py">class OrderService:
+    def checkout(self, amount, method):
+        if method == "upi":
+            print(f"Paid ₹{amount} by UPI")
+        elif method == "card":
+            print(f"Paid ₹{amount} by card")
+        # net banking? wallet? edit this method again…
+        print("SMS sent: order confirmed")     # and it sends SMS too
+
+
+OrderService().checkout(500, "upi")
+# Paid ₹500 by UPI
+# SMS sent: order confirmed</code></pre>
+  <div class="box warn"><span class="tag">Feel the pain</span>
+    <ul>
+      <li>Net banking arrives: <code>checkout()</code> must be edited again, and so on for every wallet.</li>
+      <li>Paying and messaging are two different jobs in one method.</li>
+      <li><code>OrderService</code> knows every payment detail itself; nothing can be swapped or faked in a test.</li>
+    </ul>
+  </div>
+  <div class="box think"><span class="tag">Think first</span>
+    <ol>
+      <li>Which SOLID principles does this code break? Name the line for each.</li>
+      <li>What small interface would let <code>OrderService</code> stop caring <em>how</em> money is paid?</li>
+      <li>How would a new payment method be added after your fix?</li>
+    </ol>
+    <details><summary>Show hints</summary><ul>
+      <li>S (paying + SMS), O (edit for every new method), D (depends on concrete payment logic).</li>
+      <li><code>PaymentMethod</code> with one method, <code>pay(amount)</code>.</li>
+      <li>A new class that implements <code>PaymentMethod</code>. Nothing else changes.</li>
+    </ul></details>
+  </div>
+  <p class="oneline">The same principles work far beyond birds: <strong>split the jobs (S), add instead of edit (O), depend on a small abstraction (I, D), and hand the dependencies in (DI).</strong></p>
+  <h3>The better solution</h3>
+<pre><code class="py">class PaymentMethod(ABC):                  # D: depend on this abstraction
+    @abstractmethod
+    def pay(self, amount): ...
+
+
+class UPI(PaymentMethod):                  # O: each method is a new class
+    def pay(self, amount):
+        print(f"Paid ₹{amount} by UPI")
+
+
+class Card(PaymentMethod):
+    def pay(self, amount):
+        print(f"Paid ₹{amount} by card")
+
+
+class NetBanking(PaymentMethod):           # added later: nothing else edited
+    def pay(self, amount):
+        print(f"Paid ₹{amount} by net banking")
+
+
+class Notifier:                            # S: notifications are their own job
+    def send(self, msg):
+        print(f"SMS sent: {msg}")
+
+
+class OrderService:
+    def __init__(self, payment: PaymentMethod, notifier: Notifier):   # DI
+        self.payment = payment
+        self.notifier = notifier
+
+    def checkout(self, amount):
+        self.payment.pay(amount)
+        self.notifier.send("order confirmed")
+
+
+OrderService(NetBanking(), Notifier()).checkout(500)
+# Paid ₹500 by net banking
+# SMS sent: order confirmed</code></pre>
+  <div class="sim" id="sim-pay">
+    <div class="sim-head"><span class="ttl">A new payment method arrives</span><span class="live">Live</span></div>
+    <div class="sim-body">
+      <div class="row"><label for="pa-d">design</label><select id="pa-d"><option value="brute">first attempt (if / else if)</option><option value="solid" selected>SOLID (PaymentMethod injected)</option></select><label for="pa-m">customer pays with</label><select id="pa-m"><option value="UPI">UPI</option><option value="Card">Card</option><option value="NetBanking">Net banking (new)</option><option value="Wallet">Wallet (new)</option></select><button class="btn" type="button" id="pa-go">Checkout ₹500</button></div>
+      <div class="result" id="pa-out" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="box real"><span class="tag">Real world</span>
+    <p>This is how real checkouts are built: the order service talks to a payment interface, and each provider (UPI app, card network, wallet, pay-later) is a separate implementation behind it. That's why big shopping apps can add a new payment option without touching their order logic, and test checkout with a fake payment provider that never moves real money.</p>
+  </div>
+  <div class="box analogy"><span class="tag">Analogy</span>
+    <p><strong>A shop counter with a card machine slot.</strong> The cashier (OrderService) just says "pay ₹500" to whatever machine is plugged in: UPI scanner, card machine, wallet tablet. A new machine is plugged in; the cashier isn't retrained. And sending the bill by SMS is someone else's job.</p>
+  </div>
+  <div class="vid" data-vid="v1">
+    <div class="vid-head"><span class="ttl">Watch: checkout talks only to the abstraction</span><span class="live">Animated video</span></div>
+    <div class="vid-stage"><svg class="dg" viewBox="0 0 760 230" role="img" aria-label="Animation: OrderService sends pay to the PaymentMethod abstraction, which reaches whichever payment class was injected; then OrderService sends a message to Notifier; a new NetBanking class plugs in without changing OrderService.">
+      <g id="v1-o" class="ve"><rect x="20" y="85" width="170" height="60" rx="8" class="bw"/><text x="105" y="112" text-anchor="middle" class="t-m">OrderService</text><text x="105" y="132" text-anchor="middle" class="t-s">checkout(500)</text></g>
+      <g id="v1-p" class="ve"><rect x="290" y="40" width="190" height="56" rx="8" class="ba"/><text x="385" y="64" text-anchor="middle" class="t-m">PaymentMethod</text><text x="385" y="84" text-anchor="middle" class="t-s">(abstraction)</text><line class="ln" x1="190" y1="105" x2="290" y2="70"/></g>
+      <g id="v1-c" class="ve"><rect x="580" y="14" width="160" height="38" rx="6" class="b"/><text x="660" y="38" text-anchor="middle" class="t-s">UPI</text><rect x="580" y="62" width="160" height="38" rx="6" class="b"/><text x="660" y="86" text-anchor="middle" class="t-s">Card</text><line class="ln" x1="580" y1="33" x2="480" y2="60"/><line class="ln" x1="580" y1="81" x2="480" y2="72"/></g>
+      <g id="v1-n" class="ve" data-t0="translate(0px,40px)"><rect x="580" y="110" width="160" height="38" rx="6" class="ba"/><text x="660" y="134" text-anchor="middle" class="t-s">NetBanking (new)</text><line class="ln" x1="580" y1="129" x2="480" y2="84"/></g>
+      <g id="v1-s" class="ve"><rect x="290" y="160" width="190" height="50" rx="8" class="bw"/><text x="385" y="190" text-anchor="middle" class="t-m">Notifier</text><line class="ln" x1="190" y1="125" x2="290" y2="180"/></g>
+      <g id="v1-m" class="ve" data-t0="translate(0px,0px)"><circle cx="200" cy="105" r="8" class="ba"/></g>
+    </svg></div>
+    <p class="vid-cap" aria-live="polite">Press Play to start.</p>
+    <div class="vid-bar"><button class="btn vid-play" type="button">Play</button><div class="vid-prog" title="Click to jump"><div></div></div><span class="vid-time">0:00</span><label><input type="checkbox" class="vid-voice"> Narrate aloud</label></div>
+  </div>
+  <div class="box remember"><span class="tag">Remember</span>
+    <ul><li>Read any new code with five questions: one job? add without editing? children keep promises? small interfaces? dependencies abstract and handed in?</li><li>The same five fixes apply to payments, notifications, reports, anything.</li></ul>
+  </div>
+  <div class="quiz"><div class="quiz-head">Check yourself<span>2 questions</span></div>
+    <div class="mcq" data-ans="b"><p class="q">1. The first-attempt <code>checkout()</code> pays <em>and</em> sends the SMS. Which principle does that break?</p><div class="choices">
+      <button type="button" data-k="a"><b>A</b>Liskov Substitution</button>
+      <button type="button" data-k="b"><b>B</b>Single Responsibility: paying and messaging are different reasons to change</button>
+      <button type="button" data-k="c"><b>C</b>Interface Segregation</button>
+      <button type="button" data-k="d"><b>D</b>None</button></div>
+      <p class="why">The SMS wording changing shouldn't touch the payment code.</p><button type="button" class="btn ghost retry">Try again</button></div>
+    <div class="mcq" data-ans="d"><p class="q">2. After the fix, the shop adds wallet payments. What changes?</p><div class="choices">
+      <button type="button" data-k="a"><b>A</b><code>OrderService.checkout()</code> gets a new branch</button>
+      <button type="button" data-k="b"><b>B</b><code>PaymentMethod</code> gets a new method</button>
+      <button type="button" data-k="c"><b>C</b><code>UPI</code> and <code>Card</code> are edited</button>
+      <button type="button" data-k="d"><b>D</b>Only a new <code>Wallet</code> class that implements <code>PaymentMethod</code>, plus the line that creates it</button></div>
+      <p class="why">Open for extension, closed for modification, through an injected abstraction.</p><button type="button" class="btn ghost retry">Try again</button></div>
+  </div>
+</section>
+
+<!-- ============ BUILD ============ -->
+<section id="build">
+  <h2>Today's build: the SOLID Bird System</h2>
+  <div class="story"><span class="when">The finished design</span>
+    <p>Every pain from topic 1, fixed. Still tiny: methods print, and the comments show which principle each part follows. Save as <code>birds_solid.py</code> and run <code>python birds_solid.py</code>.</p>
+  </div>
+<pre><code class="py">from abc import ABC, abstractmethod
+
+
+# ---------- D: HOW a bird flies is a separate, swappable piece ----------
+class Flyer(ABC):
+    @abstractmethod
+    def fly_altitude(self): ...
+
+class HighFlyer(Flyer):
+    def fly_altitude(self):
+        return "high"
+
+class LowFlyer(Flyer):
+    def fly_altitude(self):
+        return "low"
+
+
+# ---------- I: small capability interfaces ----------
+class Flyable(ABC):
+    @abstractmethod
+    def fly(self): ...
+
+class Danceable(ABC):
+    @abstractmethod
+    def dance(self): ...
+
+
+# ---------- S + L: Bird holds only what EVERY bird has ----------
+class Bird:
+    def __init__(self, name):
+        self.name = name
+
+    def eat(self):
+        print(f"{self.name} eats")
+
+
+# ---------- O: every bird is a new class ----------
+class Pigeon(Bird, Flyable, Danceable):
+    def __init__(self, name, flyer: Flyer):        # DI: flyer handed in
+        super().__init__(name)
+        self.flyer = flyer
+
+    def fly(self):
+        print(f"{self.name} flies {self.flyer.fly_altitude()}")
+
+    def dance(self):
+        print(f"{self.name} dances")
+
+
+class Dove(Bird, Flyable):
+    def __init__(self, name, flyer: Flyer):
+        super().__init__(name)
+        self.flyer = flyer
+
+    def fly(self):
+        print(f"{self.name} flies {self.flyer.fly_altitude()}")
+
+
+class Penguin(Bird, Danceable):                    # no fly() to fake
+    def dance(self):
+        print(f"{self.name} dances")
+
+
+# ---------- clients ask only for what they use ----------
+def air_show(flyers: list[Flyable]):
+    for f in flyers:
+        f.fly()
+
+def dance_show(dancers: list[Danceable]):
+    for d in dancers:
+        d.dance()
+
+
+# ---------- the one place where we choose concrete classes ----------
+pigeon = Pigeon("Pigeon", HighFlyer())
+dove = Dove("Dove", LowFlyer())
+pingu = Penguin("Pingu")
+
+air_show([pigeon, dove])
+dance_show([pigeon, pingu])
+pingu.eat()</code></pre>
+  <div class="box real"><span class="tag">Expected output</span>
+<pre><code>Pigeon flies high
+Dove flies low
+Pigeon dances
+Pingu dances
+Pingu eats</code></pre>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Pain in the brute-force Bird (topic 1)</th><th>Fixed by</th></tr></thead>
+    <tbody>
+      <tr><td>Flying, saving and logging in one class</td><td><b>S</b>: separate classes, one job each</td></tr>
+      <tr><td>Every new bird edits <code>fly()</code></td><td><b>O</b>: a new class per bird</td></tr>
+      <tr><td>The penguin can't fly; clients special-case it</td><td><b>L</b>: the parent promises only what every child can do</td></tr>
+      <tr><td>2ⁿ subclasses for combinations</td><td><b>I</b>: small interfaces, picked per bird</td></tr>
+      <tr><td>Dove glued to one concrete helper</td><td><b>D</b> + DI: depend on <code>Flyer</code>, receive it from outside</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Your 10%: try it different ways</h3>
+  <ol>
+    <li><strong>Swimming:</strong> add a <code>Swimmable</code> interface and a <code>Duck</code> that flies and swims; make the penguin swim too. Which existing classes did you edit?</li>
+    <li><strong>Break LSP on purpose:</strong> make <code>Penguin</code> also take <code>Flyable</code> with a <code>fly()</code> that fails. What happens in the air show?</li>
+    <li><strong>New strategy:</strong> add a <code>GlidingFlyer</code> and give it to an eagle. Count the lines you changed in existing classes.</li>
+    <li><strong>SRP:</strong> add a <code>SightingRepository</code> whose <code>save()</code> just prints "Saved sighting". Keep it out of every bird class.</li>
+    <li><strong>Interview classic, the notification system:</strong> write <code>EmailNotifier</code>, <code>SMSNotifier</code> and <code>PushNotifier</code> behind one small <code>Notifier</code> interface, and inject it into <code>OrderService</code>. Mark where each SOLID letter appears.</li>
+  </ol>
+  <div class="box lens"><span class="tag">Next: design patterns</span><p>You've already used one without naming it: the <code>Flyer</code> family is the <strong>Strategy</strong> pattern (one small interface, several interchangeable implementations, and a class that holds one). Design patterns are named, reusable solutions built on these principles: Strategy, Factory, Singleton, Observer, Decorator and more, each taught the same way, pain first.</p></div>
+</section>
+
+<section id="wrap">
+  <h2>Summary: SOLID in one table</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Principle</th><th>The pain</th><th>The question to ask</th><th>The fix</th></tr></thead>
+    <tbody>
+      <tr><td><b>S</b> Single Responsibility</td><td>One class, many reasons to change</td><td>Who would ask me to change this?</td><td>Split by job</td></tr>
+      <tr><td><b>O</b> Open/Closed</td><td>New features edit working code</td><td>Can I add this without editing?</td><td>Abstract parent + new subclasses</td></tr>
+      <tr><td><b>L</b> Liskov Substitution</td><td>A child breaks code written for its parent</td><td>Can every child keep every promise?</td><td>Parent promises only what all children can do</td></tr>
+      <tr><td>(class explosion)</td><td>2ⁿ subclasses</td><td>Is this a family or a capability?</td><td>Move capabilities out of the tree</td></tr>
+      <tr><td><b>I</b> Interface Segregation</td><td>Classes forced to implement unused methods</td><td>Does every class need every method?</td><td>Several small interfaces</td></tr>
+      <tr><td><b>D</b> Dependency Inversion</td><td>A class glued to a concrete helper</td><td>Does it need <em>this</em> helper, or <em>any</em> helper like it?</td><td>Depend on an abstraction</td></tr>
+      <tr><td>Dependency Injection</td><td>A class creates its own parts</td><td>Who should choose the part?</td><td>Pass it in from outside</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<footer>
+  <p>LLD Part 2 · SOLID principles tutorial, revised 4 December 2026, built on the trainer's SOLID class notes (Bird system, Flyable/Danceable, Flyer with high and low flying, the payment-service example) and the course's SOLID tutorial. Pakshi and its characters are fictional. Every code sample was run on Python 3.13.</p>
+</footer>
+</main>
+</div>
+<script>window.SOLID_LANG="py";</script>
+<script>
+(function(){
+  var L=window.SOLID_LANG||'py';
+  function $(id){return document.getElementById(id);}
+  if(!$('pa-go')) return;
+  var NAME={UPI:'UPI',Card:'card',NetBanking:'net banking',Wallet:'wallet'};
+  $('pa-go').addEventListener('click',function(){
+    var d=$('pa-d').value,m=$('pa-m').value,known=(m==='UPI'||m==='Card'),s='';
+    if(d==='brute'){
+      s=(L==='py'?'OrderService().checkout(500, "'+m.toLowerCase()+'")':'new OrderService().checkout(500, "'+m.toLowerCase()+'");')+'\n\n';
+      if(known) s+='Paid ₹500 by '+NAME[m]+'\nSMS sent: order confirmed\n\nWorks, for the two methods someone already wrote branches for.';
+      else s+='(no branch matched: nothing was paid!)\nSMS sent: order confirmed   ✗ customer told "confirmed" without paying\n\nTo support '+NAME[m]+': open checkout() and add another branch.\nBreaks O (edit working code), S (pay + SMS together), D (OrderService knows every payment detail).';
+    } else {
+      if(!known) s+=(L==='py'?'＋ class '+m+'(PaymentMethod):\n      def pay(self, amount): print(f"Paid ₹{amount} by '+NAME[m]+'")':'＋ class '+m+' implements PaymentMethod {\n      public void pay(int amount) { System.out.println("Paid ₹" + amount + " by '+NAME[m]+'"); }\n  }')+'\n   (a NEW class: nothing else edited)\n\n';
+      s+=(L==='py'?'OrderService('+m+'(), Notifier()).checkout(500)':'new OrderService(new '+m+'(), new Notifier()).checkout(500);')+'\n\nPaid ₹500 by '+NAME[m]+'\nSMS sent: order confirmed\n\nOrderService, UPI, Card, Notifier: untouched.';
+    }
+    $('pa-out').textContent=s;
+  });
+  $('pa-out').textContent='Pick a design and a payment method, then checkout.';
+})();
+</script><script>window.SOLID_LANG="py";</script>
+
+<script>
+(function(){
+function $(id){return document.getElementById(id);}
+var reduceMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function pick(sel,b){document.querySelectorAll(sel).forEach(function(x){x.classList.toggle('picked',x===b);});}
+function chip(t,on,bad){return '<div style="padding:7px 10px;margin:4px 0;border-radius:6px;border:1px solid var(--line);font-family:var(--font-mono);font-size:13.5px;background:'+(bad?'rgba(200,60,60,.15)':on?'var(--accent)':'var(--paper)')+';color:'+(on&&!bad?'#fff':'var(--ink)')+';transition:background .2s">'+t+'</div>';}
+
+/* W1 why */
+(function(){
+  if(!$('wy-btns')) return;
+  var Q=[
+    ['What classes should we create?','Bird, BirdRepository, Logger, Flyable, Danceable, Flyer… Nouns in the requirements become candidates. Topics 3, 7, 8.'],
+    ['What is each class responsible for?','One job each: describe a bird, store birds, write logs, define a capability. That\'s SRP (topic 3).'],
+    ['How do classes communicate?','Through small abstractions (Flyable, Flyer, PaymentMethod) instead of concrete classes. That\'s ISP + DIP (topics 7, 8).'],
+    ['How do we add features without breaking existing ones?','Add new classes instead of editing working ones (OCP, topic 4), and make every child honour its parent\'s promises (LSP, topic 5).'],
+    ['How does code stay testable?','Hand dependencies in from outside, so tests can pass fakes (DI, topic 9).']
+  ];
+  $('wy-btns').innerHTML=Q.map(function(q,i){return '<button class="btn ghost" type="button" data-wy="'+i+'">'+q[0]+'</button>';}).join('');
+  document.querySelectorAll('[data-wy]').forEach(function(b){b.addEventListener('click',function(){pick('[data-wy]',b);var q=Q[+b.getAttribute('data-wy')];$('wy-out').textContent=q[0]+'\n\n'+q[1];});});
+})();
+
+/* W2 monster call */
+(function(){
+  if(!$('mo-go')) return;
+  var BR={fly:[['pigeon','Pigeon is flying'],['dove','Dove is flying'],['crow','Crow is flying'],['penguin','???']],make_sound:[['pigeon','Coo coo'],['crow','Caw caw']]};
+  var busy=false;
+  function render(obj,method,active,hit,done){
+    var br=BR[method],left='<div style="padding:12px;border-radius:8px;border:2px solid var(--accent);text-align:center;font-family:var(--font-mono);font-size:14px">'+obj+'<br><small>type="'+$('mo-b').value+'"</small></div><div style="text-align:center;margin-top:6px;font-size:13px">sends <b>'+method+'()</b> →</div>';
+    var right='<div style="font-weight:700;margin-bottom:4px">class Bird · '+method+'()</div>'+br.map(function(b,i){return chip((i?'elif':'if')+' self.type == "'+b[0]+'"'+(i===hit?'  ✓':i<active||(done&&hit<0)?'  ✗':''),i===active||i===hit,i===hit&&b[1]==='???');}).join('');
+    $('mo-stage').innerHTML='<div>'+left+'</div><div>'+right+'</div>';
+  }
+  $('mo-go').addEventListener('click',function(){
+    if(busy)return;busy=true;
+    var t=$('mo-b').value,m=$('mo-m').value,br=BR[m],name=$('mo-b').options[$('mo-b').selectedIndex].text.split(' ')[0];
+    var hit=-1;br.forEach(function(b,i){if(hit<0&&b[0]===t)hit=i;});
+    var steps=hit>=0?hit+1:br.length,i=0;
+    $('mo-out').textContent='checking branches…';
+    function step(){
+      if(i<steps){render(name,m,i,i===hit?i:-1,false);i++;setTimeout(step,reduceMotion?0:550);return;}
+      render(name,m,-1,hit,true);busy=false;
+      var out=hit>=0?'"'+br[hit][1]+'"':'(nothing printed, no error)';
+      var s=name+'.'+m+'() → '+out+'\nbranches checked: '+steps+' of '+br.length+'\n\n';
+      if(hit>=0&&br[hit][1]==='???') s+='✗ The penguin reached a branch with no correct answer. (Topic 5.)';
+      else if(hit<0&&t==='eagel') s+='✗ A typo in the type string: no branch matched, nothing happened, nobody was told.';
+      else if(hit<0) s+='✗ Nobody wrote a '+name.toLowerCase()+' branch in '+m+'(). Silently does nothing.';
+      else s+='✓ Works, after scanning every branch above it. Every new bird adds a branch to EVERY such method.';
+      $('mo-out').textContent=s;
+    }
+    step();
+  });
+  render('Pigeon','fly',-1,-1,false);$('mo-out').textContent='Pick a bird and a method, then send the call.';
+  ['mo-b','mo-m'].forEach(function(id){$(id).addEventListener('change',function(){if(!busy){render($('mo-b').options[$('mo-b').selectedIndex].text.split(' ')[0],$('mo-m').value,-1,-1,false);}});});
+})();
+
+/* W3 SRP */
+(function(){
+  if(!$('sr-btns')) return;
+  var C=[
+    ['Move the database to PostgreSQL','database team','BirdRepository'],
+    ['Logs must be JSON for the new dashboard','ops team','Logger'],
+    ['The crow\'s sound changes','product team','Bird (Crow)'],
+    ['Add a bird\'s wingspan','product team','Bird'],
+    ['Retry the save if the database is busy','database team','BirdRepository']
+  ];
+  var cur=null;
+  function run(){
+    if(!cur)return;var after=$('sr-after').checked;
+    var s='Change: '+cur[0]+'\nAsked by: '+cur[1]+'\n\n';
+    s+=after?'Class edited: '+cur[2]+' only.\nThe other classes are not opened, so they can\'t be broken.\nTeams work in different files: no merge conflicts.':'Class edited: Bird (the monster). Again.\nfly(), make_sound(), save() and log() all live in that file.\nThree teams, one file, one bad merge away from breaking fly().';
+    $('sr-out').textContent=s;
+  }
+  $('sr-btns').innerHTML=C.map(function(c,i){return '<button class="btn ghost" type="button" data-sr="'+i+'">'+c[0]+'</button>';}).join('');
+  document.querySelectorAll('[data-sr]').forEach(function(b){b.addEventListener('click',function(){pick('[data-sr]',b);cur=C[+b.getAttribute('data-sr')];run();});});
+  $('sr-after').addEventListener('change',run);
+})();
+
+/* W4 OCP */
+(function(){
+  if(!$('oc-out')) return;
+  var added=[];
+  function run(){
+    var d=$('oc-d').value,birds=['Pigeon','Dove'].concat(added),s='';
+    if(d==='monster'){
+      s='Files/methods edited so far:\n';
+      if(!added.length) s+='  (none yet)';
+      added.forEach(function(b){s+='  ✎ Bird.fly()        + elif type == "'+b.toLowerCase()+'"\n  ✎ Bird.make_sound() + elif type == "'+b.toLowerCase()+'"\n';});
+      s+='\nWorking code re-opened: '+(added.length*2)+' times. Birds to re-test after each change: all '+birds.length+'.';
+      if(added.length) s+='\n⚠ Every edit risks a regression in Pigeon and Dove.';
+    } else {
+      s='Files added:\n';
+      if(!added.length) s+='  (none yet)';
+      added.forEach(function(b){s+='  ＋ class '+b+'(Bird): def fly(self) …\n';});
+      s+='\nWorking code re-opened: 0. Pigeon and Dove untouched: nothing to regress.\nmake_birds_fly([...]) unchanged: polymorphism calls each '+'bird\'s own fly().';
+    }
+    $('oc-out').textContent='birds: '+birds.join(', ')+'\n\n'+s;
+  }
+  document.querySelectorAll('[data-oc]').forEach(function(b){b.addEventListener('click',function(){var n=b.getAttribute('data-oc');if(added.indexOf(n)<0)added.push(n);run();});});
+  $('oc-reset').addEventListener('click',function(){added=[];run();});
+  $('oc-d').addEventListener('change',run);run();
+})();
+
+/* W5 LSP */
+(function(){
+  if(!$('ls-go')) return;
+  $('ls-go').addEventListener('click',function(){
+    var p=$('ls-p').value,k=$('ls-k').checked,birds=['Pigeon','Penguin','Dove'].concat(k?['Kiwi']:[]),s='';
+    for(var i=0;i<birds.length;i++){
+      var b=birds[i],nf=(b==='Penguin'||b==='Kiwi');
+      if(!nf){s+='Bird is flying: '+b+' is flying ✓\n';continue;}
+      if(p==='raise'){s+='Bird is flying: \n✗ NotImplementedError: '+b+'s can\'t fly\n\nThe show crashed. '+(birds.length-i-1)+' bird(s) never flew.';$('ls-out').textContent=s;return;}
+      if(p==='noop'){s+='Bird is flying: '+(b==='Kiwi'?'':'')+'   ← printed, but nothing flew ✗ (a silent lie)\n';continue;}
+      if(b==='Kiwi'){s+='Bird is flying: \n✗ NotImplementedError: Kiwis can\'t fly\n   The isinstance(b, Penguin) patch doesn\'t know about kiwis.\n   Every new non-flying bird means editing the client again (OCP broken too).';$('ls-out').textContent=s;return;}
+      s+='Sorry, penguins not supported   ← client special-cases a subclass ✗\n';
+    }
+    s+='\n'+(p==='noop'?'No crash, but the program is wrong: the penguin "flew".':p==='patch'?'It works today, but the client now knows about Penguin. That\'s the LSP violation, hidden in the caller.':'');
+    $('ls-out').textContent=s;
+  });
+  $('ls-out').textContent='Choose how Penguin.fly() behaves, then start the show.';
+})();
+
+/* W6 explosion */
+(function(){
+  if(!$('ex-out')) return;
+  var B=['Flying','Dancing','Swimming','Singing','Diving','Migrating','Hunting','Nesting','Talking','Night'];
+  function run(){
+    var n=+$('ex-n').value;$('ex-nv').textContent=n;
+    var total=Math.pow(2,n),names=[];
+    for(var i=0;i<Math.min(total,8);i++){var nm='';for(var j=0;j<n;j++){nm+=((i>>(n-1-j))&1?'Non':'')+B[j];}names.push(nm+'Bird');}
+    var s='Subclass approach: 2^'+n+' = '+total.toLocaleString('en-IN')+' leaf classes\n'+names.map(function(x){return '  class '+x;}).join('\n')+(total>8?'\n  … '+(total-8).toLocaleString('en-IN')+' more':'')+'\n\nInterface approach (topic 7): '+n+' small interface'+(n>1?'s':'')+': '+B.slice(0,n).map(function(b){return b.replace('Flying','Fly').replace('Dancing','Dance').replace('Swimming','Swim').replace('Singing','Sing').replace('Diving','Dive').replace('Migrating','Migrate').replace('Hunting','Hunt').replace('Nesting','Nest').replace('Talking','Talk').replace('Night','NightVision')+'able';}).join(', ');
+    $('ex-out').textContent=s;
+  }
+  $('ex-n').addEventListener('input',run);run();
+})();
+
+/* W7 ISP */
+(function(){
+  if(!$('is-out')) return;
+  var nat={Pigeon:{f:1,d:1,s:0},Dove:{f:1,d:0,s:0},Penguin:{f:0,d:1,s:1},Duck:{f:1,d:0,s:1}};
+  $('is-b').addEventListener('change',function(){var n=nat[$('is-b').value];$('is-f').checked=!!n.f;$('is-d').checked=!!n.d;$('is-s').checked=!!n.s;run();});
+  function run(){
+    var b=$('is-b').value,f=$('is-f').checked,d=$('is-d').checked,sw=$('is-s').checked,fat=$('is-fat').checked,n=nat[b],s='';
+    if(fat){
+      s='class '+b+'(Bird, Performable):     # Performable = fly() + dance()\n\n';
+      var miss=[];if(!n.f)miss.push('fly');if(!n.d)miss.push('dance');
+      s+=miss.length?'✗ '+b+' can\'t '+miss.join(' or ')+', but Performable demands it.\n  Leave it out → TypeError: Can\'t instantiate abstract class '+b+' without an implementation for abstract method \''+miss[0]+'\'\n  Fake it → the Penguin problem is back (topic 5).':'✓ '+b+' happens to do both… this time. The next bird won\'t.';
+      $('is-out').textContent=s;return;
+    }
+    var caps=['Bird'].concat(f?['Flyable']:[]).concat(d?['Danceable']:[]).concat(sw?['Swimmable']:[]);
+    s='class '+b+'('+caps.join(', ')+'):\n';
+    if(f)s+='    def fly(self) …\n';if(d)s+='    def dance(self) …\n';if(sw)s+='    def swim(self) …\n';
+    var lies=[];if(f&&!n.f)lies.push('fly');if(d&&!n.d)lies.push('dance');if(sw&&!n.s)lies.push('swim');
+    s+='\n';
+    if(lies.length) s+='⚠ A real '+b.toLowerCase()+' can\'t '+lies.join(' or ')+'. Only tick capabilities it can honour, or you recreate the Penguin problem.\n\n';
+    s+='air_show(list[Flyable])    '+(f?'✓ can join':'✗ mypy rejects it (good: it can\'t fly)')+'\n';
+    s+='dance_show(list[Danceable]) '+(d?'✓ can join':'✗ not a Danceable')+'\n';
+    s+='pool_show(list[Swimmable])  '+(sw?'✓ can join':'✗ not a Swimmable');
+    $('is-out').textContent=s;
+  }
+  ['is-f','is-d','is-s','is-fat'].forEach(function(i){$(i).addEventListener('change',run);});run();
+})();
+
+/* W8 DIP */
+(function(){
+  if(!$('dp-btns')) return;
+  var R=[
+    ['Doves should fly high',{tight:'✎ Dove.__init__: LowFlyingBird() → HighFlyingBird()\n✎ Dove: rename attribute low_flying_bird → high_flying_bird\n✎ Dove.fly(): .low_fly() → .high_fly()\n3 edits inside Dove, which has nothing to do with altitude logic.',dip:'✎ one line: Dove(..., flyer=HighFlyer())   (with DI, topic 9)\nDove\'s code: untouched. It only knows Flyer.'}],
+    ['Add a GlidingFlyer for eagles',{tight:'✎ Write GlidingBird with its own method name (glide()?)\n✎ Edit every bird class that should glide to create it and call it\nEach bird learns a new concrete class and a new method name.',dip:'＋ class GlidingFlyer(Flyer): def fly_altitude(self) …\nNo bird class edited. Any bird can be handed one.'}],
+    ['Test Dove.fly() without real flying logic',{tight:'✗ Impossible without patching: Dove builds LowFlyingBird itself.\nYou\'d need tricks like monkey-patching the module.',dip:'✓ Pass a FakeFlyer (topic 9) and assert on what it recorded.'}],
+    ['Checkout must accept NetBanking',{tight:'✎ OrderService: add self.netbanking = NetBanking(), add elif in checkout()…\nThe order logic is edited for a payment detail.',dip:'＋ class NetBanking(PaymentMethod): def pay(self, paise) …\nOrderService unchanged; it only knows PaymentMethod.'}]
+  ];
+  var cur=null;
+  function run(){if(!cur)return;$('dp-out').textContent='Requirement: '+cur[0]+'\n\n'+cur[1][$('dp-d').value];}
+  $('dp-btns').innerHTML=R.map(function(r,i){return '<button class="btn ghost" type="button" data-dp="'+i+'">'+r[0]+'</button>';}).join('');
+  document.querySelectorAll('[data-dp]').forEach(function(b){b.addEventListener('click',function(){pick('[data-dp]',b);cur=R[+b.getAttribute('data-dp')];run();});});
+  $('dp-d').addEventListener('change',run);
+})();
+
+/* W9 DI */
+(function(){
+  if(!$('di-go')) return;
+  var ALT={HighFlyer:'flies high',LowFlyer:'flies low',FakeFlyer:'flies (fake)'};
+  var PAY={UPI:'UPI paid ₹14999',Card:'Card charged ₹14999',NetBanking:'Net banking paid ₹14999'};
+  $('di-go').addEventListener('click',function(){
+    var p=$('di-p').value,d=$('di-d').value,o=$('di-o').value;
+    var s='# the ONE place where concrete classes are chosen\npigeon = Pigeon("Pigeon", '+p+'())\ndove   = Dove("Dove", '+d+'())\norders = OrderService('+o+'(), Notifier())\n\n';
+    s+='pigeon.fly()          → Pigeon '+ALT[p]+'\ndove.fly()            → Dove '+ALT[d]+'\norders.checkout(…)    → '+PAY[o]+'\n\n';
+    s+='Lines edited in Pigeon, Dove or OrderService: 0';
+    if(p==='FakeFlyer'||d==='FakeFlyer') s+='\nFakeFlyer: what a test would inject to check fly() in isolation.';
+    $('di-out').textContent=s;
+  });
+  $('di-out').textContent='Choose what to inject, then build and run.';
+})();
+})();
+</script>
+<script>
+/* ---------- videos ---------- */
+(function(){
+var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var S={
+ v1:[
+  {show:['o','p','c','s'],cap:'The order service knows only two things: a PaymentMethod and a Notifier.'},
+  {show:['o','p','c','s','m'],mv:{m:'translate(185px,-37px)'},hl:['p'],cap:'checkout sends pay to the PaymentMethod abstraction…'},
+  {show:['o','p','c','s','m'],mv:{m:'translate(460px,-24px)'},hl:['c'],cap:'…and whichever payment class was injected answers. Here, Card.'},
+  {show:['o','p','c','s','n','m'],mv:{n:'translate(0px,0px)',m:'translate(460px,24px)'},hl:['n'],cap:'Net banking arrives: a new class plugs in. The order service is not edited.'},
+  {show:['o','p','c','s','n','m'],mv:{n:'translate(0px,0px)',m:'translate(185px,80px)'},hl:['s'],cap:'Then the Notifier sends the SMS. A separate job, in a separate class.'}],
+ v2:[
+  {show:['o','c'],cap:'Three bird objects, pigeon, dove and penguin, all belong to one monster class.'},
+  {show:['o','c','m'],mv:{m:'translate(0px,0px)'},hl:['o'],cap:'The pigeon object sends fly to the Bird class.'},
+  {show:['o','c','m'],mv:{m:'translate(150px,18px)'},hl:['b1'],cap:'The call enters the if chain. Is the type pigeon? Yes. Pigeon is flying.'},
+  {show:['o','c','m'],mv:{m:'translate(150px,98px)'},hl:['b1','b2','b3'],cap:'For a crow, the call must walk past every branch above it.'},
+  {show:['o','c','m'],mv:{m:'translate(150px,138px)'},hl:['b4'],cap:'The penguin’s call reaches its branch… and there is no correct answer. Every new bird adds a branch here, and in every other method.'}],
+ v3:[
+  {show:['a'],hl:['a'],cap:'The monster Bird holds flying, sounds, eating, opening the database, querying, closing it, and logging. Many reasons to change.'},
+  {show:['a','b'],hl:['b'],cap:'Split it by who asks for changes: Bird for the product team, BirdRepository for the database team, Logger for the ops team.'},
+  {show:['b','m'],mv:{m:'translate(0px,0px)'},cap:'Now a save request goes to the repository only.'},
+  {show:['b','m'],mv:{m:'translate(150px,0px)'},hl:['b'],cap:'The repository stores the bird, then calls the logger.'},
+  {show:['b','m'],mv:{m:'translate(410px,0px)'},cap:'Each class can now change, and be tested, without touching the others.'}],
+ v4:[
+  {show:['k','p'],cap:'The client, make birds fly, holds a list of birds. Bird is abstract; pigeon and dove each have their own fly.'},
+  {show:['k','p','m'],mv:{m:'translate(440px,-78px)'},cap:'The call goes to the pigeon object, which runs its own fly.'},
+  {show:['k','p','m'],mv:{m:'translate(440px,-26px)'},cap:'Then to the dove, which runs its own fly.'},
+  {show:['k','p','e','m'],mv:{e:'translate(0px,0px)',m:'translate(440px,-26px)'},hl:['e'],cap:'New requirement: eagles. A new class slides in. Bird, Pigeon and Dove are not opened.'},
+  {show:['k','p','e','m','msg'],mv:{e:'translate(0px,0px)',m:'translate(440px,26px)'},cap:'The same client calls the eagle’s fly too. Nothing old was edited, so nothing old can regress.'}],
+ v5:[
+  {show:['k','b','m'],mv:{m:'translate(0px,0px)'},cap:'The air show sends fly to every bird in its list.'},
+  {show:['k','b','m'],mv:{m:'translate(220px,-75px)'},cap:'The pigeon flies. Fine.'},
+  {show:['k','b','m','msg'],mv:{m:'translate(220px,0px)'},txt:{pt:'Penguin ✗ raises',mt:'NotImplementedError'},hl:['pg'],cap:'The penguin was forced to have a fly method. It raises NotImplementedError.'},
+  {show:['k','b','msg'],txt:{pt:'Penguin ✗ raises',dt:'Dove (never called)',mt:'show crashed'},cap:'The show crashes. The dove never gets its turn. The child could not stand in for its parent: that is a Liskov violation.'}],
+ v6:[
+  {show:['a'],cap:'Start with Bird.'},
+  {show:['a','b'],cap:'Split by flying: two classes. The penguin problem disappears.'},
+  {show:['a','b','c'],hl:['c'],cap:'Add dancing, and every branch splits again: four classes.'},
+  {show:['a','b','c','msg'],cap:'Add swimming: eight. Ten behaviours: one thousand and twenty-four. That is a class explosion.'}],
+ v7:[
+  {show:['i'],cap:'Bird keeps only what every bird has. Flyable and Danceable are small, separate capabilities.'},
+  {show:['i','p'],hl:['p'],cap:'Pigeon picks Bird, Flyable and Danceable.'},
+  {show:['i','p','d'],hl:['d'],cap:'Dove picks Bird and Flyable.'},
+  {show:['i','p','d','n'],hl:['n'],cap:'Penguin picks Bird and Danceable. It has no fly method to fake.'},
+  {show:['i','p','d','n','s'],hl:['s'],cap:'The air show asks only for Flyables. A penguin can never be sent there, and mypy says so before the code runs.'}],
+ v8:[
+  {show:['d','t'],hl:['t'],cap:'Before: Dove points straight at LowFlyingBird. A concrete class, welded in.'},
+  {show:['d','f'],hl:['f'],cap:'Insert an abstraction, Flyer, in the middle. Dove now knows only Flyer.'},
+  {show:['d','f','c'],hl:['c'],cap:'HighFlyer and LowFlyer both point up at Flyer. The dependency arrows are inverted.'},
+  {show:['d','f','c','m'],mv:{m:'translate(190px,0px)'},cap:'Dove sends fly altitude to the Flyer…'},
+  {show:['d','f','c','m'],mv:{m:'translate(368px,-65px)'},cap:'…and whichever concrete flyer is plugged in answers. Swap it, and Dove never changes.'}],
+ v9:[
+  {show:['r','p'],txt:{pt:'flyer = ?'},cap:'Pigeon’s constructor asks for a flyer. It does not create one.'},
+  {show:['r','p','x'],mv:{x:'translate(0px,0px)'},txt:{xt:'LowFlyer()',pt:'flyer = ?'},cap:'The composition root, where objects are created, makes a LowFlyer…'},
+  {show:['r','p','x','msg'],mv:{x:'translate(420px,0px)'},txt:{xt:'LowFlyer()',pt:'flyer = LowFlyer → "flies low"',mt:'city pigeon'},hl:['p'],cap:'…and hands it in. This pigeon flies low.'},
+  {show:['r','p','x','msg'],mv:{x:'translate(420px,0px)'},txt:{xt:'HighFlyer()',pt:'flyer = HighFlyer → "flies high"',mt:'racing pigeon: same class'},hl:['p'],cap:'Hand in a HighFlyer, and the same class flies high.'},
+  {show:['r','p','x','msg'],mv:{x:'translate(420px,0px)'},txt:{xt:'FakeFlyer()',pt:'flyer = FakeFlyer → "flies (fake)"',mt:'test pigeon: no real logic needed'},hl:['p'],cap:'A test hands in a fake. One class, three behaviours, zero edits.'}]
+};
+function fmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
+document.querySelectorAll('.vid').forEach(function(box){
+  var id=box.getAttribute('data-vid'),sc=S[id];if(!sc)return;
+  var svg=box.querySelector('svg'),cap=box.querySelector('.vid-cap'),btn=box.querySelector('.vid-play'),prog=box.querySelector('.vid-prog'),bar=prog.firstElementChild,tm=box.querySelector('.vid-time'),voice=box.querySelector('.vid-voice');
+  var dur=sc.map(function(s){return Math.max(3.2,s.cap.length/16);}),total=dur.reduce(function(a,b){return a+b;},0);
+  var starts=[],acc=0;dur.forEach(function(d){starts.push(acc);acc+=d;});
+  var els=svg.querySelectorAll('[id^="'+id+'-"]'),orig={};
+  els.forEach(function(e){if(e.tagName==='text')orig[e.id]=e.textContent;});
+  function el(k){var p=k.split('>');var e=svg.querySelector('#'+id+'-'+p[0]);return p[1]&&e?e.querySelector(p[1]):e;}
+  var cur=-1,t=0,playing=false,last=0,raf=null;
+  function apply(i){
+    if(i===cur)return;cur=i;var s=sc[i];
+    svg.querySelectorAll('.ve').forEach(function(e){var k=e.id.slice(id.length+1);e.classList.toggle('show',s.show.indexOf(k)>=0);});
+    svg.querySelectorAll('.on').forEach(function(e){e.classList.remove('on');});
+    (s.hl||[]).forEach(function(k){var e=el(k);if(!e)return;var r=e.tagName==='rect'?e:e.querySelector('rect');if(r)r.classList.add('on');});
+    svg.querySelectorAll('[data-t0]').forEach(function(e){e.style.transform=e.getAttribute('data-t0');});
+    Object.keys(orig).forEach(function(k){var e=svg.querySelector('#'+k);if(e)e.textContent=orig[k];});
+    for(var j=0;j<=i;j++){var m=sc[j].mv||{},x=sc[j].txt||{};
+      Object.keys(m).forEach(function(k){var e=el(k);if(e)e.style.transform=m[k];});
+      Object.keys(x).forEach(function(k){var e=el(k);if(e)e.textContent=x[k];});}
+    cap.textContent=s.cap;
+    if(voice.checked&&playing&&window.speechSynthesis){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(s.cap);u.lang='en-IN';u.rate=1.02;speechSynthesis.speak(u);}catch(e){}}
+  }
+  function idx(tt){for(var i=starts.length-1;i>=0;i--){if(tt>=starts[i])return i;}return 0;}
+  function draw(){bar.style.width=(t/total*100)+'%';tm.textContent=fmt(t)+' / '+fmt(total);}
+  function frame(now){if(!playing)return;t+=(now-last)/1000;last=now;
+    if(t>=total){t=total;draw();pause();btn.textContent='Replay';return;}
+    apply(idx(t));draw();raf=requestAnimationFrame(frame);}
+  function play(){if(t>=total){t=0;cur=-1;}playing=true;btn.textContent='Pause';last=performance.now();apply(idx(t));raf=requestAnimationFrame(frame);}
+  function pause(){playing=false;if(raf)cancelAnimationFrame(raf);if(btn.textContent==='Pause')btn.textContent='Play';try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}}
+  btn.addEventListener('click',function(){playing?pause():play();});
+  prog.addEventListener('click',function(ev){var r=prog.getBoundingClientRect();t=Math.min(total-0.01,Math.max(0,(ev.clientX-r.left)/r.width*total));cur=-1;apply(idx(t));draw();if(!playing)btn.textContent='Play';});
+  voice.addEventListener('change',function(){if(!voice.checked){try{speechSynthesis.cancel();}catch(e){}}});
+  draw();
+});
+})();
+
+/* ---------- MCQ quiz ---------- */
+(function(){
+  var all=document.querySelectorAll('.mcq'),right=0;
+  var sn=document.getElementById('sc-n'),sb=document.getElementById('sc-bar');
+  document.getElementById('sc-t').textContent=all.length;
+  function upd(){sn.textContent=right;sb.style.width=(right/all.length*100)+'%';}
+  all.forEach(function(q){
+    var ans=q.getAttribute('data-ans'),bs=q.querySelectorAll('.choices button'),why=q.querySelector('.why'),scored=false,base=why.innerHTML;
+    bs.forEach(function(b){b.addEventListener('click',function(){
+      var k=b.getAttribute('data-k'),ok=k===ans;
+      bs.forEach(function(x){x.disabled=true;x.classList.toggle('right',x.getAttribute('data-k')===ans);});
+      if(!ok)b.classList.add('wrong');
+      why.innerHTML=(ok?'<strong>Correct.</strong> ':'<strong>Not quite.</strong> ')+base;
+      q.classList.add('done');
+      if(ok&&!scored){scored=true;right++;upd();}
+    });});
+    q.querySelector('.retry').addEventListener('click',function(){bs.forEach(function(x){x.disabled=false;x.classList.remove('right','wrong');});q.classList.remove('done');});
+  });
+  upd();
+})();
+
+</script>
+<script>
+// Tiny Python highlighter: comments, strings, keywords, numbers.
+(function(){
+  var KW=/\b(import|from|def|return|class|if|else|elif|for|in|while|try|except|as|with|None|True|False|print|lambda|is|not|and|or|raise|self)\b/;
+  document.querySelectorAll('pre code.py').forEach(function(el){
+    var src=el.textContent, out='', re=/(#[^\n]*)|("""[\s\S]*?"""|f?"[^"\n]*"|f?'[^'\n]*')|\b(import|from|def|return|class|if|else|elif|for|in|while|try|except|as|with|None|True|False|print|lambda|is|not|and|or|raise|self)\b|\b(\d+(?:\.\d+)?)\b/g, last=0, m;
+    function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+    while((m=re.exec(src))){
+      out+=esc(src.slice(last,m.index));
+      var cls=m[1]?'c':m[2]?'s':m[3]?'k':'n';
+      out+='<span class="'+cls+'">'+esc(m[0])+'</span>';
+      last=re.lastIndex;
+    }
+    out+=esc(src.slice(last));
+    el.innerHTML=out;
+  });
+})();
+</script>
+</body>
+</html>
