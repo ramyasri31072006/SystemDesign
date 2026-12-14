@@ -1,6 +1,6 @@
 # LLD – Relationships Between Classes
 
-A simple guide to understanding **Association, Aggregation, Composition, and Inheritance** with theoretical explanations and Java code examples.
+A simple guide to understanding **Dependency, Association, Aggregation, Composition, and Inheritance** with theoretical explanations and Java code examples.
 
 ---
 
@@ -18,14 +18,109 @@ Understanding these relationships helps us:
 
 The important relationships in LLD are:
 
-1. Association
-2. Aggregation
-3. Composition
-4. Inheritance
+1. Dependency
+2. Association
+3. Aggregation
+4. Composition
+5. Inheritance
 
 ---
 
-# 2. Association
+# 2. Dependency
+
+## What is Dependency?
+
+Dependency represents a relationship where one class temporarily uses or relies on another class to perform an operation.
+
+In simple words:
+
+**Class A depends on Class B when Class A needs Class B to perform a particular task.**
+
+For example:
+- A Member uses a Book while borrowing it.
+- An OrderService uses a PaymentService to process a payment.
+- A ReportGenerator uses a Printer to print a report.
+
+A change in the depended-on class may require changes in the class that uses it.
+
+### Java Implementation
+
+```java
+class Book {
+    void displayDetails() {
+        System.out.println("Book details");
+    }
+}
+
+class Member {
+    void borrowBook(Book book) {
+        book.displayDetails();
+    }
+}
+```
+
+### Why is this Dependency?
+
+- `Book` is passed as a method parameter.
+- `Member` uses the Book object to perform an operation.
+- `Member` relies on the `Book` class, but does not keep a Book reference as an instance field in this example.
+
+### Other common ways a dependency can appear
+
+**1. Method parameter**
+
+```java
+void borrowBook(Book book) {
+    book.displayDetails();
+}
+```
+
+**2. Local variable**
+
+```java
+void printBook() {
+    Book book = new Book();
+    book.displayDetails();
+}
+```
+
+**3. Constructor parameter used but not retained**
+
+```java
+class Member {
+    Member(Book book) {
+        book.displayDetails();
+    }
+}
+```
+
+**4. Calling a static method**
+
+```java
+class Member {
+    void borrowBook() {
+        Book.validateAvailability();
+    }
+}
+```
+
+These are common examples of one class using another. The exact UML model should reflect the intended design and usage.
+
+### UML Representation
+
+A dashed line with an open arrowhead represents dependency.
+
+`Member - - - → Book`
+
+The arrow points from the dependent class (`Member`) to the class it depends on (`Book`).
+
+### Remember
+
+**Dependency = Uses / Relies on**
+
+---
+
+# 3. Association
 
 ## What is Association?
 
@@ -101,7 +196,7 @@ A simple solid line represents association.
 
 ---
 
-# 3. Aggregation
+# 4. Aggregation
 
 ## What is Aggregation?
 
@@ -196,7 +291,7 @@ The hollow diamond is placed near the Department (the whole).
 
 ---
 
-# 4. Composition
+# 5. Composition
 
 ## What is Composition?
 
@@ -282,7 +377,7 @@ Note: In Java, composition does not mean that garbage collection immediately des
 
 ---
 
-# 5. Inheritance
+# 6. Inheritance
 
 ## What is Inheritance?
 
@@ -364,20 +459,20 @@ The triangle points towards the parent class.
 
 ---
 
-# 6. Comparison of All Relationships
+# 7. Comparison of All Relationships
 
-| Feature | Association | Aggregation | Composition | Inheritance |
-|---|---|---|---|---|
-| Meaning | Uses | Has / Groups | Owns | IS-A |
-| Ownership | None implied | Weak | Strong | Not applicable |
-| Lifecycle dependency | No | No | Yes | Not applicable |
-| Object creation | Independent | Usually independent | Controlled by parent | Parent-child type relationship |
-| Example | Teacher-Student | Department-Professor | House-Room | Car-Vehicle |
-| UML symbol | Simple line | Hollow diamond | Filled diamond | Hollow triangle |
+| Feature | Dependency | Association | Aggregation | Composition | Inheritance |
+|---|---|---|---|---|---|
+| Meaning | Uses / relies on | Communicates with | Has / Groups | Owns | IS-A |
+| Ownership | None implied | None implied | Weak | Strong | Not applicable |
+| Lifecycle dependency | No ownership implied | No | No | Yes | Not applicable |
+| Typical code clue | Method parameter / local use | Persistent reference or interaction | Collection of independent objects | Owned components | `extends` |
+| Example | Member uses Book | Teacher-Student | Department-Professor | House-Room | Car-Vehicle |
+| UML symbol | Dashed arrow | Simple line | Hollow diamond | Filled diamond | Hollow triangle |
 
 ---
 
-# 7. Association vs Aggregation vs Composition – Code Comparison
+# 8. Association vs Aggregation vs Composition – Code Comparison
 
 Consider the relationship between Team and Player.
 
@@ -431,29 +526,35 @@ The code structure alone doesn't determine the relationship. The actual ownershi
 
 ---
 
-# 8. How to Identify Relationships While Solving LLD Problems
+# 9. How to Identify Relationships While Solving LLD Problems
 
 Whenever you receive an LLD problem, ask yourself these questions.
 
-### Question 1: Do these classes simply interact?
+### Question 1: Does one class temporarily use another to perform an operation?
+
+If yes, think about Dependency.
+
+Example: Member uses Book as a method parameter.
+
+### Question 2: Do these classes simply interact or maintain a relationship?
 
 If yes, think about Association.
 
 Example: Teacher and Student.
 
-### Question 2: Does one class contain references to independently existing objects?
+### Question 3: Does one class contain references to independently existing objects?
 
 If yes, think about Aggregation.
 
 Example: Department and Professor.
 
-### Question 3: Does one class own and control the lifecycle of its components?
+### Question 4: Does one class own and control the lifecycle of its components?
 
 If yes, think about Composition.
 
 Example: House and Room.
 
-### Question 4: Is one class a specialized version of another?
+### Question 5: Is one class a specialized version of another?
 
 If yes, think about Inheritance.
 
@@ -461,7 +562,7 @@ Example: Car and Vehicle.
 
 ---
 
-# 9. Important Clarifications
+# 10. Important Clarifications
 
 ### 1. Does passing an object through a constructor always mean Aggregation?
 
@@ -504,7 +605,11 @@ Aggregation is a specialized form of association representing a whole-part relat
 
 Composition is also a specialized form of association, with stronger lifecycle ownership.
 
-### 5. Does Java have separate keywords for these relationships?
+### 5. Is every method parameter automatically a UML Dependency?
+
+A method parameter is a common sign of dependency when the class uses the parameter's type to perform an operation. However, model the relationship based on the actual design intent; a method call alone does not establish ownership.
+
+### 6. Does Java have separate keywords for these relationships?
 
 No.
 
@@ -514,17 +619,19 @@ We implement these relationships through object references, constructors, method
 
 ---
 
-# 10. Quick Revision – Golden Rules
+# 11. Quick Revision – Golden Rules
 
 | Relationship | Remember This |
 |---|---|
-| Association | USES |
-| Aggregation | HAS, but doesn't own lifecycle |
+| Dependency | USES / relies on |
+| Association | COMMUNICATES with / has a relationship with |
+| Aggregation | HAS / groups, but doesn't own lifecycle |
 | Composition | OWNS lifecycle |
 | Inheritance | IS-A |
 
 ### Easy examples to memorize
 
+- Member uses Book as a method parameter: Dependency
 - Teacher – Student: Association
 - Department – Professor: Aggregation
 - House – Room: Composition
@@ -532,7 +639,7 @@ We implement these relationships through object references, constructors, method
 
 ---
 
-# 11. Final Advice for LLD
+# 12. Final Advice for LLD
 
 When designing a project, don't start by randomly creating classes and connecting them.
 
@@ -553,9 +660,11 @@ Don't choose Aggregation or Composition just because one object is passed throug
 
 Always understand the business requirement first.
 
-The key question is:
+For Dependency, first ask whether one class merely needs another class to perform an operation. For Association, Aggregation, and Composition, examine the lasting relationship and ownership.
+
+The key question for whole-part relationships is:
 
 **Who is responsible for the lifecycle of this object?**
 
-That question will help you identify the correct relationship in most LLD problems.
+That question will help you distinguish Aggregation from Composition in LLD problems.
 
